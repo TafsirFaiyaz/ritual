@@ -11,6 +11,8 @@ import { RitualEditor } from './components/RitualEditor'
 import { ReminderToast } from './components/ReminderToast'
 import { Today } from './screens/Today'
 import { Rituals } from './screens/Rituals'
+import { Journal } from './screens/Journal'
+import { Library } from './screens/Library'
 import { History } from './screens/History'
 import { Settings } from './screens/Settings'
 import { Onboarding } from './screens/Onboarding'
@@ -18,6 +20,8 @@ import { Onboarding } from './screens/Onboarding'
 const ROUTE_TITLES: Record<AppRoute, string> = {
   today: 'Today',
   rituals: 'Rituals',
+  journal: 'Journal',
+  library: 'Library',
   history: 'History',
   settings: 'Settings'
 }
@@ -115,8 +119,10 @@ function AppFrame() {
       const routes: Record<string, AppRoute> = {
         '1': 'today',
         '2': 'rituals',
-        '3': 'history',
-        '4': 'settings'
+        '3': 'journal',
+        '4': 'library',
+        '5': 'history',
+        '6': 'settings'
       }
       const next = routes[event.key]
       if (next) {
@@ -165,6 +171,8 @@ function AppFrame() {
             <div className={`canvas${route === 'settings' ? ' canvas--settings' : ''}`}>
               {route === 'today' && <Today onNavigate={navigate} />}
               {route === 'rituals' && <Rituals />}
+              {route === 'journal' && <Journal />}
+              {route === 'library' && <Library />}
               {route === 'history' && <History onNavigateToday={() => navigate('today')} />}
               {route === 'settings' && <Settings />}
             </div>

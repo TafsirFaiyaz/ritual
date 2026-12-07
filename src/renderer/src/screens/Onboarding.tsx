@@ -109,7 +109,7 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
                         </span>
                         <div>
                           <strong>Entirely local</strong>
-                          <p>Your rituals live in a file on this computer. Nothing leaves it.</p>
+                          <p>Your rituals, journal and library live in one file on this computer. Nothing leaves it.</p>
                         </div>
                       </li>
                       <li>

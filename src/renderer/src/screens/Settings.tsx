@@ -49,7 +49,7 @@ export function Settings() {
   const reset = async (): Promise<void> => {
     const confirmed = await requestConfirm({
       title: 'Start over?',
-      body: 'This clears your rituals and history and returns to onboarding. A timestamped safety backup is kept in your data folder first.',
+      body: 'This clears your rituals, journal, library and history and returns to onboarding. A timestamped safety backup is kept in your data folder first.',
       confirmLabel: 'Reset everything',
       tone: 'danger'
     })

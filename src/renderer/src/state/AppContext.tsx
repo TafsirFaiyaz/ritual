@@ -10,6 +10,9 @@ import {
 } from 'react'
 import type {
   AppSnapshot,
+  JournalInput,
+  LibraryItemInput,
+  LibraryItemPatch,
   OnboardingInput,
   RitualInput,
   RitualPatch,
@@ -18,7 +21,7 @@ import type {
   TimeOfDay
 } from '@shared/types'
 import { toDateKey } from '@shared/date'
-import type { ReminderFiredEvent } from '@shared/ipc'
+import type { PickImageResult, ReminderFiredEvent } from '@shared/ipc'
 import { useAppShortcuts } from '../lib/useAppShortcuts'
 import { errorMessage } from '../lib/format'
 
@@ -64,6 +67,14 @@ interface AppContextValue {
   toggleCompletion: (id: string, dateKey: string, completed: boolean) => Promise<void>
   skipRitual: (id: string, dateKey: string, skipped: boolean) => Promise<void>
   snoozeRitual: (id: string, dateKey: string, option: SnoozeOption) => Promise<void>
+  saveJournal: (input: JournalInput) => Promise<void>
+  deleteJournal: (dateKey: string) => Promise<void>
+  createLibraryItem: (input: LibraryItemInput) => Promise<void>
+  updateLibraryItem: (id: string, patch: LibraryItemPatch) => Promise<void>
+  deleteLibraryItem: (id: string) => Promise<void>
+  toggleLibraryPin: (id: string) => Promise<void>
+  pickLibraryImage: () => Promise<PickImageResult>
+  openExternal: (url: string) => Promise<void>
   updateSettings: (patch: SettingsPatch) => Promise<void>
   completeOnboarding: (input: OnboardingInput) => Promise<void>
   exportData: () => Promise<void>
@@ -363,6 +374,85 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [run]
   )
 
+  const saveJournal = useCallback(
+    async (input: JournalInput) => {
+      await run(async () => {
+        const next = await window.ritual.saveJournal(input)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const deleteJournal = useCallback(
+    async (dateKey: string) => {
+      await run(async () => {
+        const next = await window.ritual.deleteJournal(dateKey)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const createLibraryItem = useCallback(
+    async (input: LibraryItemInput) => {
+      await run(async () => {
+        const next = await window.ritual.createLibraryItem(input)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const updateLibraryItem = useCallback(
+    async (id: string, patch: LibraryItemPatch) => {
+      await run(async () => {
+        const next = await window.ritual.updateLibraryItem(id, patch)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const deleteLibraryItem = useCallback(
+    async (id: string) => {
+      await run(async () => {
+        const next = await window.ritual.deleteLibraryItem(id)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const toggleLibraryPin = useCallback(
+    async (id: string) => {
+      await run(async () => {
+        const next = await window.ritual.toggleLibraryPin(id)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const pickLibraryImage = useCallback(async (): Promise<PickImageResult> => {
+    return run(() => window.ritual.pickLibraryImage())
+  }, [run])
+
+  const openExternal = useCallback(
+    async (url: string) => {
+      await run(async () => {
+        await window.ritual.openExternal(url)
+      })
+    },
+    [run]
+  )
+
   const updateSettings = useCallback(
     async (patch: SettingsPatch) => {
       const previous = snapshotRef.current
@@ -494,6 +584,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toggleCompletion,
       skipRitual,
       snoozeRitual,
+      saveJournal,
+      deleteJournal,
+      createLibraryItem,
+      updateLibraryItem,
+      deleteLibraryItem,
+      toggleLibraryPin,
+      pickLibraryImage,
+      openExternal,
       updateSettings,
       completeOnboarding,
       exportData,
@@ -533,6 +631,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toggleCompletion,
       skipRitual,
       snoozeRitual,
+      saveJournal,
+      deleteJournal,
+      createLibraryItem,
+      updateLibraryItem,
+      deleteLibraryItem,
+      toggleLibraryPin,
+      pickLibraryImage,
+      openExternal,
       updateSettings,
       completeOnboarding,
       exportData,
