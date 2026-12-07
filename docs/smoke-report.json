@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T13:54:04.992Z",
+  "generatedAt": "2026-12-07T14:00:40.707Z",
   "appVersion": "1.0.0",
   "platform": "win32",
   "widthSamples": [
@@ -12,19 +12,6 @@
       "name": "today-light-1280",
       "route": "today",
       "theme": "light",
-      "width": 1280,
-      "overflow": false,
-      "metrics": {
-        "innerWidth": 1280,
-        "scrollWidth": 1280,
-        "bodyScrollWidth": 1280,
-        "title": "Ritual — Today"
-      }
-    },
-    {
-      "name": "today-dark-1280",
-      "route": "today",
-      "theme": "dark",
       "width": 1280,
       "overflow": false,
       "metrics": {
@@ -48,6 +35,19 @@
       }
     },
     {
+      "name": "today-dark-1280",
+      "route": "today",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "title": "Ritual — Today"
+      }
+    },
+    {
       "name": "today-dark-900",
       "route": "today",
       "theme": "dark",
@@ -64,6 +64,32 @@
       "name": "rituals-light-1280",
       "route": "rituals",
       "theme": "light",
+      "width": 1280,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "title": "Ritual — Rituals"
+      }
+    },
+    {
+      "name": "rituals-light-900",
+      "route": "rituals",
+      "theme": "light",
+      "width": 900,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 900,
+        "scrollWidth": 900,
+        "bodyScrollWidth": 900,
+        "title": "Ritual — Rituals"
+      }
+    },
+    {
+      "name": "rituals-dark-1280",
+      "route": "rituals",
+      "theme": "dark",
       "width": 1280,
       "overflow": false,
       "metrics": {
@@ -100,6 +126,32 @@
       }
     },
     {
+      "name": "history-light-900",
+      "route": "history",
+      "theme": "light",
+      "width": 900,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 900,
+        "scrollWidth": 900,
+        "bodyScrollWidth": 900,
+        "title": "Ritual — History"
+      }
+    },
+    {
+      "name": "history-dark-1280",
+      "route": "history",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "title": "Ritual — History"
+      }
+    },
+    {
       "name": "history-dark-900",
       "route": "history",
       "theme": "dark",
@@ -116,6 +168,32 @@
       "name": "settings-light-1280",
       "route": "settings",
       "theme": "light",
+      "width": 1280,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "title": "Ritual — Settings"
+      }
+    },
+    {
+      "name": "settings-light-900",
+      "route": "settings",
+      "theme": "light",
+      "width": 900,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 900,
+        "scrollWidth": 900,
+        "bodyScrollWidth": 900,
+        "title": "Ritual — Settings"
+      }
+    },
+    {
+      "name": "settings-dark-1280",
+      "route": "settings",
+      "theme": "dark",
       "width": 1280,
       "overflow": false,
       "metrics": {
@@ -148,6 +226,45 @@
         "innerWidth": 1280,
         "scrollWidth": 1280,
         "bodyScrollWidth": 1280,
+        "title": "Ritual — Welcome"
+      }
+    },
+    {
+      "name": "onboarding-light-900",
+      "route": "onboarding",
+      "theme": "light",
+      "width": 900,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 900,
+        "scrollWidth": 900,
+        "bodyScrollWidth": 900,
+        "title": "Ritual — Welcome"
+      }
+    },
+    {
+      "name": "onboarding-dark-1280",
+      "route": "onboarding",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "title": "Ritual — Welcome"
+      }
+    },
+    {
+      "name": "onboarding-dark-900",
+      "route": "onboarding",
+      "theme": "dark",
+      "width": 900,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 900,
+        "scrollWidth": 900,
+        "bodyScrollWidth": 900,
         "title": "Ritual — Welcome"
       }
     }
