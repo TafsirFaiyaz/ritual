@@ -19,19 +19,15 @@ interface Shot {
   width: number
 }
 
-const SHOTS: Shot[] = [
-  { name: 'today-light-1280', route: 'today', theme: 'light', width: 1280 },
-  { name: 'today-dark-1280', route: 'today', theme: 'dark', width: 1280 },
-  { name: 'today-light-900', route: 'today', theme: 'light', width: 900 },
-  { name: 'today-dark-900', route: 'today', theme: 'dark', width: 900 },
-  { name: 'rituals-light-1280', route: 'rituals', theme: 'light', width: 1280 },
-  { name: 'rituals-dark-900', route: 'rituals', theme: 'dark', width: 900 },
-  { name: 'history-light-1280', route: 'history', theme: 'light', width: 1280 },
-  { name: 'history-dark-900', route: 'history', theme: 'dark', width: 900 },
-  { name: 'settings-light-1280', route: 'settings', theme: 'light', width: 1280 },
-  { name: 'settings-dark-900', route: 'settings', theme: 'dark', width: 900 },
-  { name: 'onboarding-light-1280', route: 'onboarding', theme: 'light', width: 1280 }
-]
+const ROUTES: Shot['route'][] = ['today', 'rituals', 'history', 'settings', 'onboarding']
+const THEMES: Shot['theme'][] = ['light', 'dark']
+const WIDTHS: number[] = [1280, 900]
+
+const SHOTS: Shot[] = ROUTES.flatMap((route) =>
+  THEMES.flatMap((theme) =>
+    WIDTHS.map((width) => ({ name: `${route}-${theme}-${width}`, route, theme, width }))
+  )
+)
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
