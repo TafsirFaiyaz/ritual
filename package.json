@@ -1,6 +1,6 @@
 {
   "name": "ritual",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Ritual — a quieter way to keep your promises. A local-first daily checklist and gentle reminder app.",
   "main": "./out/main/index.js",
   "author": {

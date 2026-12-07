@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07T14:00:40.707Z",
-  "appVersion": "1.0.0",
+  "generatedAt": "2026-12-07T14:25:36.160Z",
+  "appVersion": "1.1.0",
   "platform": "win32",
   "widthSamples": [
     900,
@@ -110,6 +110,110 @@
         "scrollWidth": 900,
         "bodyScrollWidth": 900,
         "title": "Ritual — Rituals"
+      }
+    },
+    {
+      "name": "journal-light-1280",
+      "route": "journal",
+      "theme": "light",
+      "width": 1280,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "title": "Ritual — Journal"
+      }
+    },
+    {
+      "name": "journal-light-900",
+      "route": "journal",
+      "theme": "light",
+      "width": 900,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 900,
+        "scrollWidth": 900,
+        "bodyScrollWidth": 900,
+        "title": "Ritual — Journal"
+      }
+    },
+    {
+      "name": "journal-dark-1280",
+      "route": "journal",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "title": "Ritual — Journal"
+      }
+    },
+    {
+      "name": "journal-dark-900",
+      "route": "journal",
+      "theme": "dark",
+      "width": 900,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 900,
+        "scrollWidth": 900,
+        "bodyScrollWidth": 900,
+        "title": "Ritual — Journal"
+      }
+    },
+    {
+      "name": "library-light-1280",
+      "route": "library",
+      "theme": "light",
+      "width": 1280,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "title": "Ritual — Library"
+      }
+    },
+    {
+      "name": "library-light-900",
+      "route": "library",
+      "theme": "light",
+      "width": 900,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 900,
+        "scrollWidth": 900,
+        "bodyScrollWidth": 900,
+        "title": "Ritual — Library"
+      }
+    },
+    {
+      "name": "library-dark-1280",
+      "route": "library",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "title": "Ritual — Library"
+      }
+    },
+    {
+      "name": "library-dark-900",
+      "route": "library",
+      "theme": "dark",
+      "width": 900,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 900,
+        "scrollWidth": 900,
+        "bodyScrollWidth": 900,
+        "title": "Ritual — Library"
       }
     },
     {
