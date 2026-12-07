@@ -1,0 +1,50 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type {
+  OpenRitualEvent,
+  ReminderFiredEvent,
+  RitualBridge,
+  SmokeConfigureEvent,
+  WindowStateEvent
+} from '@shared/ipc'
+import { IPC } from '@shared/ipc'
+
+function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
+  const listener = (_event: Electron.IpcRendererEvent, payload: T): void => callback(payload)
+  ipcRenderer.on(channel, listener)
+  return () => {
+    ipcRenderer.removeListener(channel, listener)
+  }
+}
+
+const bridge: RitualBridge = {
+  getSnapshot: () => ipcRenderer.invoke(IPC.getSnapshot),
+  createRitual: (input) => ipcRenderer.invoke(IPC.createRitual, input),
+  updateRitual: (id, patch) => ipcRenderer.invoke(IPC.updateRitual, id, patch),
+  duplicateRitual: (id) => ipcRenderer.invoke(IPC.duplicateRitual, id),
+  archiveRitual: (id, archived) => ipcRenderer.invoke(IPC.archiveRitual, id, archived),
+  deleteRitual: (id) => ipcRenderer.invoke(IPC.deleteRitual, id),
+  reorderRituals: (orderedIds) => ipcRenderer.invoke(IPC.reorderRituals, orderedIds),
+  toggleCompletion: (id, dateKey, completed) =>
+    ipcRenderer.invoke(IPC.toggleCompletion, id, dateKey, completed),
+  skipRitual: (id, dateKey, skipped) =>
+    ipcRenderer.invoke(IPC.skipRitual, id, dateKey, skipped),
+  snoozeRitual: (id, dateKey, option) => ipcRenderer.invoke(IPC.snoozeRitual, id, dateKey, option),
+  updateSettings: (patch) => ipcRenderer.invoke(IPC.updateSettings, patch),
+  completeOnboarding: (input) => ipcRenderer.invoke(IPC.completeOnboarding, input),
+  exportData: () => ipcRenderer.invoke(IPC.exportData),
+  importData: () => ipcRenderer.invoke(IPC.importData),
+  resetData: () => ipcRenderer.invoke(IPC.resetData),
+  revealDataFolder: () => ipcRenderer.invoke(IPC.revealDataFolder),
+  windowMinimize: () => ipcRenderer.invoke(IPC.windowMinimize),
+  windowToggleMaximize: () => ipcRenderer.invoke(IPC.windowToggleMaximize),
+  windowClose: () => ipcRenderer.invoke(IPC.windowClose),
+  windowIsMaximized: () => ipcRenderer.invoke(IPC.windowIsMaximized),
+  onSnapshot: (callback) => subscribe(IPC.snapshot, callback),
+  onOpenRitual: (callback) => subscribe<OpenRitualEvent>(IPC.openRitual, callback),
+  onQuickAdd: (callback) => subscribe<void>(IPC.quickAdd, callback),
+  onReminderFired: (callback) => subscribe<ReminderFiredEvent>(IPC.reminderFired, callback),
+  onWindowState: (callback) => subscribe<WindowStateEvent>(IPC.windowState, callback),
+  onSmokeConfigure: (callback) => subscribe<SmokeConfigureEvent>(IPC.smokeConfigure, callback)
+}
+
+contextBridge.exposeInMainWorld('ritual', bridge)
