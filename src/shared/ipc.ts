@@ -1,0 +1,103 @@
+import type {
+  AppSnapshot,
+  OnboardingInput,
+  RitualInput,
+  RitualPatch,
+  SettingsPatch,
+  SnoozeOption
+} from './types'
+
+export const IPC = {
+  getSnapshot: 'ritual:get-snapshot',
+  createRitual: 'ritual:create-ritual',
+  updateRitual: 'ritual:update-ritual',
+  duplicateRitual: 'ritual:duplicate-ritual',
+  archiveRitual: 'ritual:archive-ritual',
+  deleteRitual: 'ritual:delete-ritual',
+  reorderRituals: 'ritual:reorder-rituals',
+  toggleCompletion: 'ritual:toggle-completion',
+  skipRitual: 'ritual:skip-ritual',
+  snoozeRitual: 'ritual:snooze-ritual',
+  updateSettings: 'ritual:update-settings',
+  completeOnboarding: 'ritual:complete-onboarding',
+  exportData: 'ritual:export-data',
+  importData: 'ritual:import-data',
+  resetData: 'ritual:reset-data',
+  revealDataFolder: 'ritual:reveal-data-folder',
+  windowMinimize: 'ritual:window-minimize',
+  windowToggleMaximize: 'ritual:window-toggle-maximize',
+  windowClose: 'ritual:window-close',
+  windowIsMaximized: 'ritual:window-is-maximized',
+  // Main -> renderer events
+  snapshot: 'ritual:snapshot',
+  openRitual: 'ritual:open-ritual',
+  quickAdd: 'ritual:quick-add',
+  reminderFired: 'ritual:reminder-fired',
+  windowState: 'ritual:window-state',
+  smokeConfigure: 'ritual:smoke-configure'
+} as const
+
+export type AppRoute = 'today' | 'rituals' | 'history' | 'settings'
+
+export interface OpenRitualEvent {
+  ritualId: string | null
+  dateKey: string
+  source: 'notification' | 'tray' | 'app'
+}
+
+export interface ReminderFiredEvent {
+  ritualId: string | null
+  title: string
+  body: string
+  kind: 'ritual' | 'digest' | 'snooze'
+  dateKey: string
+  at: string
+}
+
+export interface SmokeConfigureEvent {
+  route: AppRoute | 'onboarding'
+}
+
+export interface WindowStateEvent {
+  maximized: boolean
+}
+
+export interface ImportResult {
+  canceled: boolean
+  snapshot?: AppSnapshot
+  filePath?: string
+}
+
+export interface ExportResult {
+  canceled: boolean
+  filePath?: string
+}
+
+export interface RitualBridge {
+  getSnapshot(): Promise<AppSnapshot>
+  createRitual(input: RitualInput): Promise<AppSnapshot>
+  updateRitual(id: string, patch: RitualPatch): Promise<AppSnapshot>
+  duplicateRitual(id: string): Promise<AppSnapshot>
+  archiveRitual(id: string, archived: boolean): Promise<AppSnapshot>
+  deleteRitual(id: string): Promise<AppSnapshot>
+  reorderRituals(orderedIds: string[]): Promise<AppSnapshot>
+  toggleCompletion(id: string, dateKey: string, completed: boolean): Promise<AppSnapshot>
+  skipRitual(id: string, dateKey: string, skipped: boolean): Promise<AppSnapshot>
+  snoozeRitual(id: string, dateKey: string, option: SnoozeOption): Promise<AppSnapshot>
+  updateSettings(patch: SettingsPatch): Promise<AppSnapshot>
+  completeOnboarding(input: OnboardingInput): Promise<AppSnapshot>
+  exportData(): Promise<ExportResult>
+  importData(): Promise<ImportResult>
+  resetData(): Promise<AppSnapshot>
+  revealDataFolder(): Promise<void>
+  windowMinimize(): Promise<void>
+  windowToggleMaximize(): Promise<boolean>
+  windowClose(): Promise<void>
+  windowIsMaximized(): Promise<boolean>
+  onSnapshot(callback: (snapshot: AppSnapshot) => void): () => void
+  onOpenRitual(callback: (event: OpenRitualEvent) => void): () => void
+  onQuickAdd(callback: () => void): () => void
+  onReminderFired(callback: (event: ReminderFiredEvent) => void): () => void
+  onWindowState(callback: (event: WindowStateEvent) => void): () => void
+  onSmokeConfigure(callback: (event: SmokeConfigureEvent) => void): () => void
+}
