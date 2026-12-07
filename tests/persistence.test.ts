@@ -14,6 +14,8 @@ import { parseImportedJson, validateAndMigrateAppData } from '../src/shared/vali
 import { toDateKey } from '../src/shared/date'
 
 const NOW = new Date(2026, 4, 18, 9, 0)
+const TINY_PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 const dirs: string[] = []
 
 function tempDir(): string {
@@ -95,8 +97,27 @@ describe('JSON persistence', () => {
     expect(data.rituals[0]?.repeatDays).toEqual([0, 1, 2, 3, 4, 5, 6])
     expect(data.settings.theme).toBe('dark')
     expect(data.settings.notificationsEnabled).toBe(true)
-    expect(data.schemaVersion).toBe(1)
+    expect(data.schemaVersion).toBe(2)
+    expect(data.library).toEqual([])
+    expect(data.journal).toEqual([])
     expect(readdirSync(dir).some((name) => name.startsWith('data.pre-migration-v0'))).toBe(true)
+  })
+
+  it('migrates schema 1 data by adding empty library and journal collections', () => {
+    const dir = tempDir()
+    const legacy = {
+      schemaVersion: 1,
+      rituals: [],
+      completions: [],
+      settings: { onboardingComplete: true, theme: 'light' }
+    }
+    writeFileSync(join(dir, 'data.json'), JSON.stringify(legacy), 'utf8')
+    const store = new RitualStore(dir)
+    const data = store.load(NOW)
+    expect(data.schemaVersion).toBe(2)
+    expect(data.library).toEqual([])
+    expect(data.journal).toEqual([])
+    expect(readdirSync(dir).some((name) => name.startsWith('data.pre-migration-v1'))).toBe(true)
   })
 
   it('round-trips an export through import', () => {
@@ -140,6 +161,81 @@ describe('JSON persistence', () => {
     })
     expect(() => store.importFromText(malformed, NOW)).toThrow(/title cannot be empty/i)
     expect(store.data.rituals[0]?.title).toBe('Keep me')
+  })
+
+  it('keeps one journal page per day and saves edits in place', () => {
+    const dir = tempDir()
+    const store = new RitualStore(dir)
+    store.load(NOW)
+    const dateKey = toDateKey(NOW)
+    store.saveJournal({ dateKey, title: 'Morning', body: 'First lines.', mood: 'steady' }, NOW)
+    store.saveJournal({ dateKey, title: 'Morning', body: 'Better lines.', mood: 'bright' }, NOW)
+    expect(store.data.journal).toHaveLength(1)
+    expect(store.data.journal[0]?.body).toBe('Better lines.')
+    expect(store.data.journal[0]?.mood).toBe('bright')
+
+    const reloaded = new RitualStore(dir)
+    const data = reloaded.load(NOW)
+    expect(data.journal[0]?.body).toBe('Better lines.')
+
+    store.deleteJournal(dateKey, NOW)
+    expect(store.data.journal).toHaveLength(0)
+  })
+
+  it('creates, edits, pins and removes library keepsakes', () => {
+    const dir = tempDir()
+    const store = new RitualStore(dir)
+    store.load(NOW)
+    store.createLibraryItem(
+      {
+        kind: 'link',
+        title: 'A good read',
+        url: 'example.com/article',
+        note: 'For later.'
+      },
+      NOW
+    )
+    const item = store.data.library[0]
+    expect(item?.url).toBe('https://example.com/article')
+    expect(item?.pinned).toBe(false)
+
+    store.updateLibraryItem(
+      item!.id,
+      { kind: 'note', url: null, title: 'A good thought', image: TINY_PNG },
+      NOW
+    )
+    expect(store.data.library[0]?.kind).toBe('note')
+    expect(store.data.library[0]?.url).toBeNull()
+    expect(store.data.library[0]?.image).toBe(TINY_PNG)
+
+    store.toggleLibraryPin(item!.id, NOW)
+    expect(store.data.library[0]?.pinned).toBe(true)
+
+    store.deleteLibraryItem(item!.id, NOW)
+    expect(store.data.library).toHaveLength(0)
+  })
+
+  it('round-trips journal pages and library pictures through export and import', () => {
+    const dir = tempDir()
+    const store = new RitualStore(dir)
+    store.load(NOW)
+    store.saveJournal(
+      { dateKey: toDateKey(NOW), title: 'A page', body: 'Kept locally.', mood: 'grateful' },
+      NOW
+    )
+    store.createLibraryItem(
+      { kind: 'link', title: 'Reference', url: 'https://example.com', image: TINY_PNG },
+      NOW
+    )
+    const exported = store.exportToText(NOW)
+
+    const other = new RitualStore(tempDir())
+    other.load(NOW)
+    other.importFromText(exported, NOW)
+    expect(other.data.journal[0]?.title).toBe('A page')
+    expect(other.data.journal[0]?.mood).toBe('grateful')
+    expect(other.data.library[0]?.title).toBe('Reference')
+    expect(other.data.library[0]?.image).toBe(TINY_PNG)
   })
 
   it('backs up before a full reset', () => {
@@ -235,5 +331,64 @@ describe('import validation', () => {
         settings: {}
       })
     ).toThrow(/dateKey/i)
+  })
+
+  it('rejects two journal pages for the same day', () => {
+    const page = {
+      id: 'page-1',
+      dateKey: '2026-05-18',
+      title: 'One day',
+      body: 'Words.',
+      mood: 'steady',
+      createdAt: NOW.toISOString(),
+      updatedAt: NOW.toISOString()
+    }
+    expect(() =>
+      validateAndMigrateAppData({
+        schemaVersion: 2,
+        rituals: [],
+        completions: [],
+        journal: [page, { ...page, id: 'page-2' }],
+        settings: {}
+      })
+    ).toThrow(/two journal entries/i)
+  })
+
+  it('rejects unsafe links and non-image attachments', () => {
+    const base = {
+      kind: 'link',
+      title: 'Bad',
+      note: '',
+      pinned: false,
+      createdAt: NOW.toISOString(),
+      updatedAt: NOW.toISOString()
+    }
+    expect(() =>
+      validateAndMigrateAppData({
+        schemaVersion: 2,
+        rituals: [],
+        completions: [],
+        library: [{ ...base, id: 'bad-link', url: 'javascript:alert(1)' }],
+        settings: {}
+      })
+    ).toThrow(/valid http or https/i)
+
+    expect(() =>
+      validateAndMigrateAppData({
+        schemaVersion: 2,
+        rituals: [],
+        completions: [],
+        library: [
+          {
+            ...base,
+            id: 'bad-image',
+            kind: 'note',
+            url: null,
+            image: 'data:text/plain;base64,aGk='
+          }
+        ],
+        settings: {}
+      })
+    ).toThrow(/PNG|data URL/i)
   })
 })

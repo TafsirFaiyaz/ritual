@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 1 as const
+export const SCHEMA_VERSION = 2 as const
 
 export const TIME_OF_DAY = ['morning', 'afternoon', 'evening', 'anytime'] as const
 export type TimeOfDay = (typeof TIME_OF_DAY)[number]
@@ -14,6 +14,12 @@ export type ColorTag = (typeof COLOR_TAGS)[number]
 
 export const PACK_IDS = ['morning', 'deep-work', 'wind-down', 'custom'] as const
 export type PackId = (typeof PACK_IDS)[number]
+
+export const LIBRARY_KINDS = ['link', 'note'] as const
+export type LibraryKind = (typeof LIBRARY_KINDS)[number]
+
+export const JOURNAL_MOODS = ['bright', 'steady', 'heavy', 'grateful'] as const
+export type JournalMood = (typeof JOURNAL_MOODS)[number]
 
 export const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const
 export const WEEKDAY_NAMES = [
@@ -63,6 +69,30 @@ export interface QuietHours {
   end: string
 }
 
+export interface LibraryItem {
+  id: string
+  kind: LibraryKind
+  title: string
+  url: string | null
+  note: string
+  /** A compressed data URL so exports and backups stay self-contained. */
+  image: string | null
+  pinned: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface JournalEntry {
+  id: string
+  /** Local YYYY-MM-DD. One entry per day. */
+  dateKey: string
+  title: string
+  body: string
+  mood: JournalMood | null
+  createdAt: string
+  updatedAt: string
+}
+
 export interface Settings {
   theme: ThemePreference
   accent: AccentChoice
@@ -85,6 +115,8 @@ export interface AppData {
   updatedAt: string
   rituals: Ritual[]
   completions: CompletionRecord[]
+  library: LibraryItem[]
+  journal: JournalEntry[]
   settings: Settings
 }
 
@@ -133,6 +165,31 @@ export interface SettingsPatch {
   sound?: boolean
   onboardingComplete?: boolean
   remindersPaused?: boolean
+}
+
+export interface LibraryItemInput {
+  kind: LibraryKind
+  title: string
+  url?: string | null
+  note?: string
+  image?: string | null
+  pinned?: boolean
+}
+
+export interface LibraryItemPatch {
+  kind?: LibraryKind
+  title?: string
+  url?: string | null
+  note?: string
+  image?: string | null
+  pinned?: boolean
+}
+
+export interface JournalInput {
+  dateKey: string
+  title?: string
+  body?: string
+  mood?: JournalMood | null
 }
 
 export type SnoozeOption = '10m' | '1h' | 'tomorrow'
@@ -197,6 +254,13 @@ export interface ReminderCandidate {
   dateKey: string
   title: string
   body: string
+}
+
+export const JOURNAL_MOOD_LABELS: Record<JournalMood, string> = {
+  bright: 'Bright',
+  steady: 'Steady',
+  heavy: 'Heavy',
+  grateful: 'Grateful'
 }
 
 export const TIME_OF_DAY_LABELS: Record<TimeOfDay, string> = {

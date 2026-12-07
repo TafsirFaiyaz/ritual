@@ -1,8 +1,20 @@
-import { app, dialog, ipcMain, shell, type BrowserWindow, type OpenDialogOptions } from 'electron'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import {
+  app,
+  dialog,
+  ipcMain,
+  nativeImage,
+  shell,
+  type BrowserWindow,
+  type NativeImage,
+  type OpenDialogOptions
+} from 'electron'
+import { readFileSync, statSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import type {
   AppSnapshot,
+  JournalInput,
+  LibraryItemInput,
+  LibraryItemPatch,
   OnboardingInput,
   RitualInput,
   RitualPatch,
@@ -10,7 +22,8 @@ import type {
   SnoozeOption
 } from '@shared/types'
 import { todayKey } from '@shared/date'
-import { IPC } from '@shared/ipc'
+import { IPC, type PickImageResult } from '@shared/ipc'
+import { normalizeHttpUrl } from '@shared/library'
 import type { RitualStore } from './store'
 
 interface IpcDependencies {
@@ -90,6 +103,98 @@ export function registerIpc(deps: IpcDependencies): void {
   handle(IPC.snoozeRitual, (id: string, dateKey: string, option: SnoozeOption) => {
     store.snoozeRitual(id, dateKey, option)
     return publish()
+  })
+
+  handle(IPC.saveJournal, (input: JournalInput) => {
+    store.saveJournal(input)
+    return publish()
+  })
+
+  handle(IPC.deleteJournal, (dateKey: string) => {
+    store.deleteJournal(dateKey)
+    return publish()
+  })
+
+  handle(IPC.createLibraryItem, (input: LibraryItemInput) => {
+    store.createLibraryItem(input)
+    return publish()
+  })
+
+  handle(IPC.updateLibraryItem, (id: string, patch: LibraryItemPatch) => {
+    store.updateLibraryItem(id, patch)
+    return publish()
+  })
+
+  handle(IPC.deleteLibraryItem, (id: string) => {
+    store.deleteLibraryItem(id)
+    return publish()
+  })
+
+  handle(IPC.toggleLibraryPin, (id: string) => {
+    store.toggleLibraryPin(id)
+    return publish()
+  })
+
+  handle(IPC.pickLibraryImage, async (): Promise<PickImageResult> => {
+    const win = getWindow()
+    const options: OpenDialogOptions = {
+      title: 'Choose a picture',
+      properties: ['openFile'],
+      filters: [
+        { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }
+      ]
+    }
+    const result = win
+      ? await dialog.showOpenDialog(win, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled || result.filePaths.length === 0) return { canceled: true }
+    const filePath = result.filePaths[0] as string
+    const stats = statSync(filePath)
+    if (stats.size > 25 * 1024 * 1024) {
+      throw new Error('That picture is larger than 25 MB. Choose a smaller one.')
+    }
+    const source = nativeImage.createFromPath(filePath)
+    if (source.isEmpty()) throw new Error('That picture could not be read.')
+    const size = source.getSize()
+    if (size.width === 0 || size.height === 0) throw new Error('That picture is empty.')
+    const maxEdge = 1600
+    const scale = Math.min(1, maxEdge / Math.max(size.width, size.height))
+    const resized =
+      scale < 1
+        ? source.resize({
+            width: Math.max(1, Math.round(size.width * scale)),
+            height: Math.max(1, Math.round(size.height * scale)),
+            quality: 'good'
+          })
+        : source
+    const encode = (candidate: NativeImage): { buffer: Buffer; mime: string } | null => {
+      const png = candidate.toPNG()
+      if (png.length <= 2_600_000) return { buffer: png, mime: 'png' }
+      const jpeg = candidate.toJPEG(82)
+      if (jpeg.length <= 3_000_000) return { buffer: jpeg, mime: 'jpeg' }
+      return null
+    }
+    let encoded = encode(resized)
+    if (!encoded) {
+      const smaller = source.resize({
+        width: Math.max(1, Math.round(size.width * Math.min(1, 1100 / Math.max(size.width, size.height)))),
+        height: Math.max(1, Math.round(size.height * Math.min(1, 1100 / Math.max(size.width, size.height)))),
+        quality: 'good'
+      })
+      encoded = encode(smaller)
+    }
+    if (!encoded) throw new Error('That picture is too detailed to store. Try a smaller one.')
+    return {
+      canceled: false,
+      dataUrl: `data:image/${encoded.mime};base64,${encoded.buffer.toString('base64')}`,
+      name: basename(filePath)
+    }
+  })
+
+  handle(IPC.openExternal, async (url: string) => {
+    const normalized = normalizeHttpUrl(String(url ?? ''))
+    if (!normalized) throw new Error('That link is not a valid http or https address.')
+    await shell.openExternal(normalized)
   })
 
   handle(IPC.updateSettings, (patch: SettingsPatch) => {

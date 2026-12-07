@@ -3,6 +3,10 @@ import type {
   AppData,
   ColorTag,
   CompletionRecord,
+  JournalEntry,
+  JournalMood,
+  LibraryItem,
+  LibraryKind,
   QuietHours,
   Ritual,
   Settings,
@@ -13,12 +17,15 @@ import {
   ACCENTS,
   ALL_DAYS,
   COLOR_TAGS,
+  JOURNAL_MOODS,
+  LIBRARY_KINDS,
   SCHEMA_VERSION,
   THEMES,
   TIME_OF_DAY
 } from './types'
 import { DEFAULT_SETTINGS } from './defaults'
 import { isValidDateKey, isValidTimeOfDay } from './date'
+import { normalizeHttpUrl } from './library'
 
 export class ValidationError extends Error {
   constructor(message: string) {
@@ -238,6 +245,106 @@ function normalizeCompletion(value: unknown, index: number): CompletionRecord {
   }
 }
 
+const MAX_IMAGE_DATA_URL = 4_500_000
+
+function normalizeImage(value: unknown, path: string): string | null {
+  if (value === null || value === undefined) return null
+  if (typeof value !== 'string') {
+    throw new ValidationError(`${path} must be an image data URL or null.`)
+  }
+  if (value.length > MAX_IMAGE_DATA_URL) {
+    throw new ValidationError(`${path} is too large. Choose a picture under 3 MB.`)
+  }
+  if (!/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(value)) {
+    throw new ValidationError(`${path} must be a PNG, JPEG, WebP or GIF data URL.`)
+  }
+  return value
+}
+
+function normalizeLibraryItem(value: unknown, index: number, nowIso: string): LibraryItem {
+  if (!isRecord(value)) throw new ValidationError(`library[${index}] must be an object.`)
+  const path = `library[${index}]`
+  const id = asString(value.id, `${path}.id`).trim()
+  if (!id) throw new ValidationError(`${path}.id cannot be empty.`)
+  const kind = asEnum<LibraryKind>(value.kind, LIBRARY_KINDS, `${path}.kind`, 'note')
+  const title = asString(value.title, `${path}.title`).trim()
+  if (!title) throw new ValidationError(`${path}.title cannot be empty.`)
+  if (title.length > 200) {
+    throw new ValidationError(`${path}.title is too long (200 characters max).`)
+  }
+  const note = asString(value.note, `${path}.note`, '')
+  if (note.length > 8000) {
+    throw new ValidationError(`${path}.note is too long (8000 characters max).`)
+  }
+  let url: string | null = null
+  if (value.url !== null && value.url !== undefined) {
+    if (typeof value.url !== 'string') {
+      throw new ValidationError(`${path}.url must be a link or null.`)
+    }
+    url = normalizeHttpUrl(value.url)
+    if (!url) throw new ValidationError(`${path}.url must be a valid http or https link.`)
+  }
+  if (kind === 'link' && !url) {
+    throw new ValidationError(`${path}.url is required for a link.`)
+  }
+  if (kind === 'note') url = null
+  const createdAt = isValidIso(value.createdAt)
+    ? new Date(value.createdAt as string).toISOString()
+    : nowIso
+  const updatedAt = isValidIso(value.updatedAt)
+    ? new Date(value.updatedAt as string).toISOString()
+    : createdAt
+  return {
+    id,
+    kind,
+    title,
+    url,
+    note,
+    image: normalizeImage(value.image, `${path}.image`),
+    pinned: asBoolean(value.pinned, `${path}.pinned`, false),
+    createdAt,
+    updatedAt
+  }
+}
+
+function normalizeJournalEntry(value: unknown, index: number, nowIso: string): JournalEntry {
+  if (!isRecord(value)) throw new ValidationError(`journal[${index}] must be an object.`)
+  const path = `journal[${index}]`
+  const id = asString(value.id, `${path}.id`).trim()
+  if (!id) throw new ValidationError(`${path}.id cannot be empty.`)
+  if (!isValidDateKey(value.dateKey)) {
+    throw new ValidationError(`${path}.dateKey must be a local YYYY-MM-DD date.`)
+  }
+  const title = asString(value.title, `${path}.title`, '').trim()
+  if (title.length > 200) {
+    throw new ValidationError(`${path}.title is too long (200 characters max).`)
+  }
+  const body = asString(value.body, `${path}.body`, '').trim()
+  if (body.length > 50_000) {
+    throw new ValidationError(`${path}.body is too long (50,000 characters max).`)
+  }
+  if (!title && !body) throw new ValidationError(`${path} cannot be empty.`)
+  const mood =
+    value.mood === null || value.mood === undefined
+      ? null
+      : asEnum<JournalMood>(value.mood, JOURNAL_MOODS, `${path}.mood`, 'steady')
+  const createdAt = isValidIso(value.createdAt)
+    ? new Date(value.createdAt as string).toISOString()
+    : nowIso
+  const updatedAt = isValidIso(value.updatedAt)
+    ? new Date(value.updatedAt as string).toISOString()
+    : createdAt
+  return {
+    id,
+    dateKey: value.dateKey,
+    title,
+    body,
+    mood,
+    createdAt,
+    updatedAt
+  }
+}
+
 export interface ValidationOptions {
   now?: Date
 }
@@ -301,6 +408,32 @@ export function validateAndMigrateAppData(raw: unknown, options: ValidationOptio
     seen.add(key)
   }
 
+  const librarySource = raw.library === undefined ? [] : raw.library
+  if (!Array.isArray(librarySource)) throw new ValidationError('library must be an array.')
+  const library = librarySource.map((item, index) =>
+    normalizeLibraryItem(item, index, nowIso)
+  )
+  const libraryIds = new Set<string>()
+  for (const item of library) {
+    if (libraryIds.has(item.id)) {
+      throw new ValidationError(`Two library items share the same id (${item.id}).`)
+    }
+    libraryIds.add(item.id)
+  }
+
+  const journalSource = raw.journal === undefined ? [] : raw.journal
+  if (!Array.isArray(journalSource)) throw new ValidationError('journal must be an array.')
+  const journal = journalSource.map((entry, index) =>
+    normalizeJournalEntry(entry, index, nowIso)
+  )
+  const journalDates = new Set<string>()
+  for (const entry of journal) {
+    if (journalDates.has(entry.dateKey)) {
+      throw new ValidationError(`There are two journal entries for ${entry.dateKey}.`)
+    }
+    journalDates.add(entry.dateKey)
+  }
+
   const settings = normalizeSettings(raw.settings)
   const createdAt = isValidIso(raw.createdAt)
     ? new Date(raw.createdAt as string).toISOString()
@@ -318,6 +451,8 @@ export function validateAndMigrateAppData(raw: unknown, options: ValidationOptio
       updatedAt,
       rituals,
       completions,
+      library,
+      journal,
       settings: { ...settings, schemaVersion: SCHEMA_VERSION }
     },
     migrated: legacy,
@@ -341,6 +476,8 @@ export interface ExportEnvelope {
   schemaVersion: number
   rituals: Ritual[]
   completions: CompletionRecord[]
+  library: LibraryItem[]
+  journal: JournalEntry[]
   settings: Settings
   createdAt: string
   updatedAt: string
@@ -353,6 +490,8 @@ export function serializeExport(data: AppData, now: Date = new Date()): string {
     schemaVersion: SCHEMA_VERSION,
     rituals: data.rituals,
     completions: data.completions,
+    library: data.library,
+    journal: data.journal,
     settings: { ...data.settings, schemaVersion: SCHEMA_VERSION },
     createdAt: data.createdAt,
     updatedAt: data.updatedAt

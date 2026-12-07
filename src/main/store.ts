@@ -15,6 +15,10 @@ import type {
   AppData,
   AppSnapshot,
   CompletionRecord,
+  JournalInput,
+  LibraryItem,
+  LibraryItemInput,
+  LibraryItemPatch,
   OnboardingInput,
   Ritual,
   RitualInput,
@@ -25,10 +29,13 @@ import type {
 import {
   ALL_DAYS,
   COLOR_TAGS,
+  JOURNAL_MOODS,
+  LIBRARY_KINDS,
   SCHEMA_VERSION,
   THEMES,
   TIME_OF_DAY
 } from '@shared/types'
+import { normalizeHttpUrl } from '@shared/library'
 import { createDefaultData, newId } from '@shared/defaults'
 import { isValidDateKey, isValidTimeOfDay, todayKey } from '@shared/date'
 import { seedPackRituals } from '@shared/packs'
@@ -370,6 +377,130 @@ export class RitualStore {
       record.completedAt = null
       record.skipped = false
       record.snoozedUntil = snoozeUntil(option, ritual, now, data.settings.quietHours).toISOString()
+    }, now)
+  }
+
+  saveJournal(input: JournalInput, now: Date = new Date()): AppData {
+    const dateKey = String(input.dateKey ?? '')
+    if (!isValidDateKey(dateKey)) throw new ValidationError('That journal date is not valid.')
+    const title = String(input.title ?? '').trim()
+    const body = String(input.body ?? '').trim()
+    if (!title && !body) throw new ValidationError('Write something before saving this page.')
+    if (title.length > 200) {
+      throw new ValidationError('Journal titles can be up to 200 characters.')
+    }
+    if (body.length > 50_000) {
+      throw new ValidationError('This journal entry is too long (50,000 characters max).')
+    }
+    if (input.mood !== null && input.mood !== undefined && !JOURNAL_MOODS.includes(input.mood)) {
+      throw new ValidationError('That journal mood is not recognised.')
+    }
+    return this.mutate((data) => {
+      const iso = now.toISOString()
+      const existing = data.journal.find((entry) => entry.dateKey === dateKey)
+      if (existing) {
+        existing.title = title
+        existing.body = body
+        existing.mood = input.mood ?? null
+        existing.updatedAt = iso
+      } else {
+        data.journal.push({
+          id: newId(),
+          dateKey,
+          title,
+          body,
+          mood: input.mood ?? null,
+          createdAt: iso,
+          updatedAt: iso
+        })
+      }
+    }, now)
+  }
+
+  deleteJournal(dateKey: string, now: Date = new Date()): AppData {
+    if (!isValidDateKey(dateKey)) throw new ValidationError('That journal date is not valid.')
+    return this.mutate((data) => {
+      const index = data.journal.findIndex((entry) => entry.dateKey === dateKey)
+      if (index < 0) throw new ValidationError('That journal entry could not be found.')
+      data.journal.splice(index, 1)
+    }, now)
+  }
+
+  createLibraryItem(input: LibraryItemInput, now: Date = new Date()): AppData {
+    const kind = LIBRARY_KINDS.includes(input.kind) ? input.kind : 'note'
+    const title = String(input.title ?? '').trim()
+    if (!title) throw new ValidationError('Give this keepsake a title first.')
+    const url = kind === 'link' ? normalizeHttpUrl(String(input.url ?? '')) : null
+    if (kind === 'link' && !url) {
+      throw new ValidationError('Add a valid http or https link.')
+    }
+    const iso = now.toISOString()
+    return this.mutate((data) => {
+      const item: LibraryItem = {
+        id: newId(),
+        kind,
+        title,
+        url,
+        note: String(input.note ?? '').trim(),
+        image: input.image ?? null,
+        pinned: Boolean(input.pinned),
+        createdAt: iso,
+        updatedAt: iso
+      }
+      data.library.push(item)
+    }, now)
+  }
+
+  updateLibraryItem(
+    id: string,
+    patch: LibraryItemPatch,
+    now: Date = new Date()
+  ): AppData {
+    return this.mutate((data) => {
+      const item = data.library.find((entry) => entry.id === id)
+      if (!item) throw new ValidationError('That keepsake could not be found.')
+      if (patch.kind !== undefined && !LIBRARY_KINDS.includes(patch.kind)) {
+        throw new ValidationError('Unknown keepsake type.')
+      }
+      if (patch.title !== undefined) {
+        const title = String(patch.title).trim()
+        if (!title) throw new ValidationError('A keepsake needs a title.')
+        item.title = title
+      }
+      const nextKind = patch.kind ?? item.kind
+      if (patch.note !== undefined) item.note = String(patch.note).trim()
+      if (patch.image !== undefined) item.image = patch.image
+      if (patch.pinned !== undefined) item.pinned = Boolean(patch.pinned)
+      if (patch.url !== undefined || nextKind !== item.kind) {
+        const url =
+          nextKind === 'link'
+            ? normalizeHttpUrl(String(patch.url ?? item.url ?? ''))
+            : null
+        if (nextKind === 'link' && !url) {
+          throw new ValidationError('Add a valid http or https link.')
+        }
+        item.url = url
+      }
+      if (nextKind === 'note') item.url = null
+      item.kind = nextKind
+      item.updatedAt = now.toISOString()
+    }, now)
+  }
+
+  deleteLibraryItem(id: string, now: Date = new Date()): AppData {
+    return this.mutate((data) => {
+      const index = data.library.findIndex((item) => item.id === id)
+      if (index < 0) throw new ValidationError('That keepsake could not be found.')
+      data.library.splice(index, 1)
+    }, now)
+  }
+
+  toggleLibraryPin(id: string, now: Date = new Date()): AppData {
+    return this.mutate((data) => {
+      const item = data.library.find((entry) => entry.id === id)
+      if (!item) throw new ValidationError('That keepsake could not be found.')
+      item.pinned = !item.pinned
+      item.updatedAt = now.toISOString()
     }, now)
   }
 

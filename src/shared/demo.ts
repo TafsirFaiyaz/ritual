@@ -1,9 +1,19 @@
 import { addDays } from 'date-fns'
-import type { AppData, ColorTag, CompletionRecord, Ritual, TimeOfDay } from './types'
+import type {
+  AppData,
+  ColorTag,
+  CompletionRecord,
+  JournalEntry,
+  JournalMood,
+  LibraryItem,
+  Ritual,
+  TimeOfDay
+} from './types'
 import { ALL_DAYS, SCHEMA_VERSION } from './types'
 import { createDefaultData, newId } from './defaults'
 import { fromDateKey, timeOnDate, toDateKey } from './date'
 import { isRitualScheduledOn } from './recurrence'
+import { DEMO_DUSK_IMAGE, DEMO_MOSS_IMAGE } from './demoImages'
 
 interface DemoRitual {
   title: string
@@ -112,6 +122,102 @@ const DEMO_RITUALS: DemoRitual[] = [
   }
 ]
 
+interface DemoJournal {
+  daysAgo: number
+  title: string
+  body: string
+  mood: JournalMood
+}
+
+const DEMO_JOURNAL: DemoJournal[] = [
+  {
+    daysAgo: 0,
+    title: 'Slow light',
+    body: 'Woke before the alarm and let the room stay quiet for a while. Watered the plants, made coffee without checking anything. The morning felt longer than usual, in the good way.\n\nI want to remember this: nothing had to be earned first.',
+    mood: 'steady'
+  },
+  {
+    daysAgo: 1,
+    title: 'The long walk',
+    body: 'Took the walk without headphones again. Heard a busker two streets over and stood there for the whole song. Came home with the melody still in my head and no idea what it was called.',
+    mood: 'bright'
+  },
+  {
+    daysAgo: 3,
+    title: 'A harder afternoon',
+    body: 'Too many tabs, too many small things half-finished. Closed the laptop at four and sat by the window instead. Not every day needs to be solved.',
+    mood: 'heavy'
+  },
+  {
+    daysAgo: 6,
+    title: 'Dinner at home',
+    body: 'Cooked the same thing I always cook and it was better than usual. Sat at the table instead of the sofa. Small change, worth keeping.',
+    mood: 'grateful'
+  },
+  {
+    daysAgo: 11,
+    title: 'Rain all day',
+    body: 'The kind of rain that makes the whole city sound softer. Read on the floor with a blanket. Did nothing useful and do not regret it.',
+    mood: 'steady'
+  }
+]
+
+interface DemoLibrary {
+  kind: 'link' | 'note'
+  title: string
+  url?: string
+  note: string
+  image?: 'dusk' | 'moss'
+  pinned?: boolean
+  daysAgo: number
+}
+
+const DEMO_LIBRARY: DemoLibrary[] = [
+  {
+    kind: 'link',
+    title: 'The Marginalian',
+    url: 'https://www.themarginalian.org',
+    note: 'Essays on art, science and the inner life. The good kind of rabbit hole for a Sunday morning.',
+    pinned: true,
+    daysAgo: 2
+  },
+  {
+    kind: 'note',
+    title: 'Rules for a quiet studio',
+    note: 'One surface clear. One tab open. The phone in another room. Start before you feel ready — the feeling follows the work.',
+    image: 'dusk',
+    pinned: true,
+    daysAgo: 5
+  },
+  {
+    kind: 'link',
+    title: 'Are.na — channels',
+    url: 'https://www.are.na',
+    note: 'For collecting images and fragments without the noise of a feed. A shelf, not a stream.',
+    daysAgo: 8
+  },
+  {
+    kind: 'note',
+    title: 'Soup for the grey days',
+    note: 'Onion, garlic, a lot of ginger. Lentils. Whatever greens are wilting in the drawer. Lemon at the end, always lemon at the end.',
+    image: 'moss',
+    daysAgo: 12
+  },
+  {
+    kind: 'link',
+    title: 'The Public Domain Review',
+    url: 'https://publicdomainreview.org',
+    note: 'Odd, beautiful things that have outlived their copyright. A place to wander when the day feels too tidy.',
+    daysAgo: 17
+  },
+  {
+    kind: 'note',
+    title: 'A line to come back to',
+    note: '“Attention is the beginning of devotion.” — Mary Oliver. Taped above the desk, and still true.',
+    daysAgo: 24
+  }
+]
+
 export function buildDemoData(now: Date = new Date()): AppData {
   const base = createDefaultData(now)
   const start = addDays(now, -46)
@@ -181,11 +287,48 @@ export function buildDemoData(now: Date = new Date()): AppData {
     })
   }
 
+  const journal: JournalEntry[] = DEMO_JOURNAL.map((entry) => {
+    const date = addDays(now, -entry.daysAgo)
+    const stamp = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 21, 10)
+    return {
+      id: newId(),
+      dateKey: toDateKey(date),
+      title: entry.title,
+      body: entry.body,
+      mood: entry.mood,
+      createdAt: stamp.toISOString(),
+      updatedAt: stamp.toISOString()
+    }
+  })
+
+  const library: LibraryItem[] = DEMO_LIBRARY.map((entry) => {
+    const created = addDays(now, -entry.daysAgo)
+    const stamp = new Date(created.getFullYear(), created.getMonth(), created.getDate(), 10, 20)
+    return {
+      id: newId(),
+      kind: entry.kind,
+      title: entry.title,
+      url: entry.url ?? null,
+      note: entry.note,
+      image:
+        entry.image === 'dusk'
+          ? DEMO_DUSK_IMAGE
+          : entry.image === 'moss'
+            ? DEMO_MOSS_IMAGE
+            : null,
+      pinned: Boolean(entry.pinned),
+      createdAt: stamp.toISOString(),
+      updatedAt: stamp.toISOString()
+    }
+  })
+
   return {
     ...base,
     schemaVersion: SCHEMA_VERSION,
     rituals,
     completions,
+    journal,
+    library,
     settings: {
       ...base.settings,
       theme: 'light',

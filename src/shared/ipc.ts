@@ -1,5 +1,8 @@
 import type {
   AppSnapshot,
+  JournalInput,
+  LibraryItemInput,
+  LibraryItemPatch,
   OnboardingInput,
   RitualInput,
   RitualPatch,
@@ -18,6 +21,14 @@ export const IPC = {
   toggleCompletion: 'ritual:toggle-completion',
   skipRitual: 'ritual:skip-ritual',
   snoozeRitual: 'ritual:snooze-ritual',
+  saveJournal: 'ritual:save-journal',
+  deleteJournal: 'ritual:delete-journal',
+  createLibraryItem: 'ritual:create-library-item',
+  updateLibraryItem: 'ritual:update-library-item',
+  deleteLibraryItem: 'ritual:delete-library-item',
+  toggleLibraryPin: 'ritual:toggle-library-pin',
+  pickLibraryImage: 'ritual:pick-library-image',
+  openExternal: 'ritual:open-external',
   updateSettings: 'ritual:update-settings',
   completeOnboarding: 'ritual:complete-onboarding',
   exportData: 'ritual:export-data',
@@ -37,7 +48,13 @@ export const IPC = {
   smokeConfigure: 'ritual:smoke-configure'
 } as const
 
-export type AppRoute = 'today' | 'rituals' | 'history' | 'settings'
+export type AppRoute =
+  | 'today'
+  | 'rituals'
+  | 'journal'
+  | 'library'
+  | 'history'
+  | 'settings'
 
 export interface OpenRitualEvent {
   ritualId: string | null
@@ -73,6 +90,12 @@ export interface ExportResult {
   filePath?: string
 }
 
+export interface PickImageResult {
+  canceled: boolean
+  dataUrl?: string
+  name?: string
+}
+
 export interface RitualBridge {
   getSnapshot(): Promise<AppSnapshot>
   createRitual(input: RitualInput): Promise<AppSnapshot>
@@ -84,6 +107,14 @@ export interface RitualBridge {
   toggleCompletion(id: string, dateKey: string, completed: boolean): Promise<AppSnapshot>
   skipRitual(id: string, dateKey: string, skipped: boolean): Promise<AppSnapshot>
   snoozeRitual(id: string, dateKey: string, option: SnoozeOption): Promise<AppSnapshot>
+  saveJournal(input: JournalInput): Promise<AppSnapshot>
+  deleteJournal(dateKey: string): Promise<AppSnapshot>
+  createLibraryItem(input: LibraryItemInput): Promise<AppSnapshot>
+  updateLibraryItem(id: string, patch: LibraryItemPatch): Promise<AppSnapshot>
+  deleteLibraryItem(id: string): Promise<AppSnapshot>
+  toggleLibraryPin(id: string): Promise<AppSnapshot>
+  pickLibraryImage(): Promise<PickImageResult>
+  openExternal(url: string): Promise<void>
   updateSettings(patch: SettingsPatch): Promise<AppSnapshot>
   completeOnboarding(input: OnboardingInput): Promise<AppSnapshot>
   exportData(): Promise<ExportResult>

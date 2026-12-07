@@ -31,6 +31,8 @@ export function createDefaultData(now: Date = new Date()): AppData {
     updatedAt: iso,
     rituals: [],
     completions: [],
+    library: [],
+    journal: [],
     settings: {
       ...DEFAULT_SETTINGS,
       quietHours: { ...DEFAULT_QUIET_HOURS }
