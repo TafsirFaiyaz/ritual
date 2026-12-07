@@ -8,7 +8,6 @@ import {
   readFileSync,
   renameSync,
   unlinkSync,
-  writeFileSync,
   writeSync
 } from 'node:fs'
 import { join } from 'node:path'

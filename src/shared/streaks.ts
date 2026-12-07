@@ -205,7 +205,6 @@ export function computeHistoryStats(
   completions: CompletionRecord[],
   now: Date = new Date()
 ): HistoryStats {
-  const completed = completions.filter((record) => record.completedAt)
   let scheduledTotal = 0
   let completedTotal = 0
   let daysTracked = 0
