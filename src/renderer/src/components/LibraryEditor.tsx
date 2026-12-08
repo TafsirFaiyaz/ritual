@@ -17,7 +17,7 @@ export function LibraryEditor({ open, item, onClose }: LibraryEditorProps) {
     createLibraryItem,
     updateLibraryItem,
     deleteLibraryItem,
-    pickLibraryImage,
+    pickImage,
     requestConfirm,
     notify
   } = useApp()
@@ -46,10 +46,10 @@ export function LibraryEditor({ open, item, onClose }: LibraryEditorProps) {
     setPicking(false)
   }, [open, item?.id])
 
-  const pickImage = async (): Promise<void> => {
+  const chooseImage = async (): Promise<void> => {
     setPicking(true)
     try {
-      const result = await pickLibraryImage()
+      const result = await pickImage()
       if (!result.canceled && result.dataUrl) {
         setImage(result.dataUrl)
         setImageName(result.name ?? 'Selected picture')
@@ -227,7 +227,7 @@ export function LibraryEditor({ open, item, onClose }: LibraryEditorProps) {
               <button
                 type="button"
                 className="library-image-add"
-                onClick={() => void pickImage()}
+                onClick={() => void chooseImage()}
                 disabled={picking}
               >
                 <span className="library-image-add__icon">

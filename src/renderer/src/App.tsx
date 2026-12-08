@@ -13,6 +13,7 @@ import { Today } from './screens/Today'
 import { Rituals } from './screens/Rituals'
 import { Journal } from './screens/Journal'
 import { Library } from './screens/Library'
+import { Stash } from './screens/Stash'
 import { History } from './screens/History'
 import { Settings } from './screens/Settings'
 import { Onboarding } from './screens/Onboarding'
@@ -22,6 +23,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
   rituals: 'Rituals',
   journal: 'Journal',
   library: 'Library',
+  stash: 'Stash',
   history: 'History',
   settings: 'Settings'
 }
@@ -121,8 +123,9 @@ function AppFrame() {
         '2': 'rituals',
         '3': 'journal',
         '4': 'library',
-        '5': 'history',
-        '6': 'settings'
+        '5': 'stash',
+        '6': 'history',
+        '7': 'settings'
       }
       const next = routes[event.key]
       if (next) {
@@ -173,6 +176,7 @@ function AppFrame() {
               {route === 'rituals' && <Rituals />}
               {route === 'journal' && <Journal />}
               {route === 'library' && <Library />}
+              {route === 'stash' && <Stash />}
               {route === 'history' && <History onNavigateToday={() => navigate('today')} />}
               {route === 'settings' && <Settings />}
             </div>

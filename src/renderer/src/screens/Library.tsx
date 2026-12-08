@@ -194,8 +194,8 @@ export function Library() {
         </button>
       </header>
 
-      <div className="library-toolbar">
-        <label className="library-search">
+      <div className="list-toolbar">
+        <label className="search-field">
           <Search size={15} strokeWidth={1.8} aria-hidden="true" />
           <input
             value={query}
@@ -223,7 +223,7 @@ export function Library() {
             </button>
           ))}
         </div>
-        <span className="library-toolbar__meta">
+        <span className="list-toolbar__meta">
           {items.length} {items.length === 1 ? 'keepsake' : 'keepsakes'}
           {imageCount > 0 && (
             <>

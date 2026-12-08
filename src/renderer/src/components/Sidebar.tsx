@@ -1,6 +1,7 @@
 import { addDays, format, startOfDay } from 'date-fns'
 import {
   BookMarked,
+  Boxes,
   CalendarDays,
   Flame,
   ListChecks,
@@ -25,8 +26,9 @@ const NAV: Array<{ route: AppRoute; label: string; icon: typeof Sun; shortcut: s
   { route: 'rituals', label: 'Rituals', icon: ListChecks, shortcut: '2' },
   { route: 'journal', label: 'Journal', icon: NotebookPen, shortcut: '3' },
   { route: 'library', label: 'Library', icon: BookMarked, shortcut: '4' },
-  { route: 'history', label: 'History', icon: CalendarDays, shortcut: '5' },
-  { route: 'settings', label: 'Settings', icon: SlidersHorizontal, shortcut: '6' }
+  { route: 'stash', label: 'Stash', icon: Boxes, shortcut: '5' },
+  { route: 'history', label: 'History', icon: CalendarDays, shortcut: '6' },
+  { route: 'settings', label: 'Settings', icon: SlidersHorizontal, shortcut: '7' }
 ]
 
 export function Sidebar({ route, onNavigate }: SidebarProps) {

@@ -18,6 +18,8 @@ import type {
   RitualPatch,
   SettingsPatch,
   SnoozeOption,
+  StashItemInput,
+  StashItemPatch,
   TimeOfDay
 } from '@shared/types'
 import { toDateKey } from '@shared/date'
@@ -73,7 +75,12 @@ interface AppContextValue {
   updateLibraryItem: (id: string, patch: LibraryItemPatch) => Promise<void>
   deleteLibraryItem: (id: string) => Promise<void>
   toggleLibraryPin: (id: string) => Promise<void>
-  pickLibraryImage: () => Promise<PickImageResult>
+  createStashItem: (input: StashItemInput) => Promise<void>
+  updateStashItem: (id: string, patch: StashItemPatch) => Promise<void>
+  deleteStashItem: (id: string) => Promise<void>
+  markStashSeen: (id: string) => Promise<void>
+  setStashBorrower: (id: string, borrower: string | null) => Promise<void>
+  pickImage: () => Promise<PickImageResult>
   openExternal: (url: string) => Promise<void>
   updateSettings: (patch: SettingsPatch) => Promise<void>
   completeOnboarding: (input: OnboardingInput) => Promise<void>
@@ -440,8 +447,63 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [run]
   )
 
-  const pickLibraryImage = useCallback(async (): Promise<PickImageResult> => {
-    return run(() => window.ritual.pickLibraryImage())
+  const setStashBorrower = useCallback(
+    async (id: string, borrower: string | null) => {
+      await run(async () => {
+        const next = await window.ritual.setStashBorrower(id, borrower)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const createStashItem = useCallback(
+    async (input: StashItemInput) => {
+      await run(async () => {
+        const next = await window.ritual.createStashItem(input)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const updateStashItem = useCallback(
+    async (id: string, patch: StashItemPatch) => {
+      await run(async () => {
+        const next = await window.ritual.updateStashItem(id, patch)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const deleteStashItem = useCallback(
+    async (id: string) => {
+      await run(async () => {
+        const next = await window.ritual.deleteStashItem(id)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const markStashSeen = useCallback(
+    async (id: string) => {
+      await run(async () => {
+        const next = await window.ritual.markStashSeen(id)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const pickImage = useCallback(async (): Promise<PickImageResult> => {
+    return run(() => window.ritual.pickImage())
   }, [run])
 
   const openExternal = useCallback(
@@ -590,7 +652,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateLibraryItem,
       deleteLibraryItem,
       toggleLibraryPin,
-      pickLibraryImage,
+      createStashItem,
+      updateStashItem,
+      deleteStashItem,
+      markStashSeen,
+      setStashBorrower,
+      pickImage,
       openExternal,
       updateSettings,
       completeOnboarding,
@@ -637,7 +704,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateLibraryItem,
       deleteLibraryItem,
       toggleLibraryPin,
-      pickLibraryImage,
+      createStashItem,
+      updateStashItem,
+      deleteStashItem,
+      markStashSeen,
+      setStashBorrower,
+      pickImage,
       openExternal,
       updateSettings,
       completeOnboarding,

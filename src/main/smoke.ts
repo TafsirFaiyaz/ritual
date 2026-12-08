@@ -14,7 +14,7 @@ interface SmokeOptions {
 
 interface Shot {
   name: string
-  route: 'today' | 'rituals' | 'journal' | 'library' | 'history' | 'settings' | 'onboarding'
+  route: 'today' | 'rituals' | 'journal' | 'library' | 'stash' | 'history' | 'settings' | 'onboarding'
   theme: 'light' | 'dark'
   width: number
 }
@@ -24,6 +24,7 @@ const ROUTES: Shot['route'][] = [
   'rituals',
   'journal',
   'library',
+  'stash',
   'history',
   'settings',
   'onboarding'
