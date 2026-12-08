@@ -1,6 +1,6 @@
 {
   "name": "ritual",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Ritual — a quieter way to keep your promises. A local-first daily checklist and gentle reminder app.",
   "main": "./out/main/index.js",
   "author": {
@@ -73,11 +73,15 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         },
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "Ritual-${version}-${arch}.${ext}"

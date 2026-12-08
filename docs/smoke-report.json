@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07T14:25:36.160Z",
-  "appVersion": "1.1.0",
+  "generatedAt": "2026-12-08T09:02:00.308Z",
+  "appVersion": "1.2.0",
   "platform": "win32",
   "widthSamples": [
     900,
@@ -214,6 +214,58 @@
         "scrollWidth": 900,
         "bodyScrollWidth": 900,
         "title": "Ritual — Library"
+      }
+    },
+    {
+      "name": "stash-light-1280",
+      "route": "stash",
+      "theme": "light",
+      "width": 1280,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "title": "Ritual — Stash"
+      }
+    },
+    {
+      "name": "stash-light-900",
+      "route": "stash",
+      "theme": "light",
+      "width": 900,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 900,
+        "scrollWidth": 900,
+        "bodyScrollWidth": 900,
+        "title": "Ritual — Stash"
+      }
+    },
+    {
+      "name": "stash-dark-1280",
+      "route": "stash",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 1280,
+        "scrollWidth": 1280,
+        "bodyScrollWidth": 1280,
+        "title": "Ritual — Stash"
+      }
+    },
+    {
+      "name": "stash-dark-900",
+      "route": "stash",
+      "theme": "dark",
+      "width": 900,
+      "overflow": false,
+      "metrics": {
+        "innerWidth": 900,
+        "scrollWidth": 900,
+        "bodyScrollWidth": 900,
+        "title": "Ritual — Stash"
       }
     },
     {

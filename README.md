@@ -26,6 +26,7 @@ Warm paper, deep ink, a little motion. Everything lives on your machine.
 - **Rituals** — every ritual you have made, in one place. Reorder by dragging, edit details, archive what no longer fits, restore it later, or delete it for good.
 - **Journal** — one page per day, with an optional title, a mood, and a few honest lines. Autosaves as you write, steps back through past days, and keeps a short list of recent pages.
 - **Library** — a shelf for links, notes and pictures. Save a website, a passage, a recipe or an image, add a line about why it matters, pin the important ones, and search the whole collection.
+- **Stash** — a searchable memory of where the rarely used things live. Record the passport, spare keys, tent poles or the one HDMI cable with a place, a container, a photo and a note, then search “where is…?”. Mark something as found to refresh its last-seen date, or note who borrowed it and since when.
 - **History** — a 30-day rhythm heatmap, current and longest streaks, perfect days, completion rate, and a per-ritual streak list. History survives archiving and deleting.
 - **Reminders** — per-ritual reminder times, an optional daily digest, snooze for 10 minutes, an hour, or tomorrow, quiet hours, and a pause switch. Reminders arrive as native Windows notifications plus an in-app prompt.
 - **Two moods** — light and dark themes, a system-following mode, and three accents (vermilion, forest, ink). Reduced motion and a soft completion tick are available.
@@ -41,6 +42,7 @@ Warm paper, deep ink, a little motion. Everything lives on your machine.
 | ![Rituals, light](docs/rituals-light-1280.png) | ![Rituals, dark](docs/rituals-dark-900.png) |
 | ![Journal, light](docs/journal-light-1280.png) | ![Journal, dark](docs/journal-dark-900.png) |
 | ![Library, light](docs/library-light-1280.png) | ![Library, dark](docs/library-dark-900.png) |
+| ![Stash, light](docs/stash-light-1280.png) | ![Stash, dark](docs/stash-dark-900.png) |
 | ![History, light](docs/history-light-1280.png) | ![History, dark](docs/history-dark-900.png) |
 | ![Settings, light](docs/settings-light-1280.png) | ![Settings, dark](docs/settings-dark-900.png) |
 
@@ -107,7 +109,7 @@ Alongside it you may find:
 - `data.pre-migration-v*.json` — a copy taken before applying a schema migration.
 - `data.corrupt-*.json` — quarantined files if a read failed.
 
-Use **Settings → Your data → Export** to write a portable JSON backup, and **Import** to restore one. Import validates the file and refuses incompatible or malformed data. **Reset** clears rituals, journal pages, library keepsakes and history, and returns to onboarding, after making a safety copy.
+Use **Settings → Your data → Export** to write a portable JSON backup, and **Import** to restore one. Import validates the file and refuses incompatible or malformed data. **Reset** clears rituals, journal pages, library keepsakes, stash items and history, and returns to onboarding, after making a safety copy.
 
 Archived and deleted rituals leave a tombstone so past days in History still make sense; deleting a ritual does not rewrite your history.
 
@@ -120,7 +122,7 @@ Library pictures are resized and re-encoded when you attach them, then stored as
 - Handwritten CSS with custom properties; Fraunces and Geist are bundled through `@fontsource`, so the app works offline.
 - `motion` for restrained enter/exit and reorder animation, with a reduced-motion path.
 - Main process owns the store, scheduling, tray, notifications, login item, and file dialogs. The preload exposes a small typed IPC bridge; the renderer only calls that bridge.
-- Domain logic — recurrence, today's list, streaks, reminder candidates, quiet hours, snooze, journal helpers and link normalisation — lives in `src/shared` and is unit tested without Electron.
+- Domain logic — recurrence, today's list, streaks, reminder candidates, quiet hours, snooze, journal helpers, link normalisation and stash search — lives in `src/shared` and is unit tested without Electron.
 
 ```text
 src/
@@ -152,8 +154,8 @@ Ritual is deliberately small and offline:
 
 - Windows only. There is no macOS, Linux, mobile, or web build.
 - No cloud sync, accounts, or multi-device support. Moving data means exporting and importing the JSON file.
-- Journal pages and library keepsakes are local to this device and are deleted for good when removed; only the pre-reset/pre-import safety copies can bring them back.
-- Library pictures live inside the JSON data file. A large collection of photos will make the file and each save bigger; exports include the pictures.
+- Journal pages, library keepsakes and stash items are local to this device and are deleted for good when removed; only the pre-reset/pre-import safety copies can bring them back.
+- Library and stash pictures live inside the JSON data file. A large collection of photos will make the file and each save bigger; exports include the pictures.
 - Reminders require the app to be running (including in the tray). Windows must be awake; sleep delays delivery.
 - Notifications depend on Windows notification settings and Focus Assist.
 - The UI is English-only and the date keys follow the local system date.
