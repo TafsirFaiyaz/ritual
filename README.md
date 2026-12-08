@@ -14,6 +14,7 @@ Warm paper, deep ink, a little motion. Everything lives on your machine.
 - [Screens](#screens)
 - [Getting started](#getting-started)
 - [Reminder behaviour](#reminder-behaviour)
+- [Alarm behaviour](#alarm-behaviour)
 - [Where your data lives](#where-your-data-lives)
 - [Design and architecture](#design-and-architecture)
 - [Scripts](#scripts)
@@ -27,6 +28,7 @@ Warm paper, deep ink, a little motion. Everything lives on your machine.
 - **Journal** — one page per day, with an optional title, a mood, and a few honest lines. Autosaves as you write, steps back through past days, and keeps a short list of recent pages.
 - **Library** — a shelf for links, notes and pictures. Save a website, a passage, a recipe or an image, add a line about why it matters, pin the important ones, and search the whole collection.
 - **Stash** — a searchable memory of where the rarely used things live. Record the passport, spare keys, tent poles or the one HDMI cable with a place, a container, a photo and a note, then search “where is…?”. Mark something as found to refresh its last-seen date, or note who borrowed it and since when.
+- **Alarms** — a proper clock for the moments that cannot slip. Set a one-off alarm or repeat it on chosen days, silence or snooze it when it rings, and add a quick reminder for 10, 20, 30 or 60 minutes from now.
 - **History** — a 30-day rhythm heatmap, current and longest streaks, perfect days, completion rate, and a per-ritual streak list. History survives archiving and deleting.
 - **Reminders** — per-ritual reminder times, an optional daily digest, snooze for 10 minutes, an hour, or tomorrow, quiet hours, and a pause switch. Reminders arrive as native Windows notifications plus an in-app prompt.
 - **Two moods** — light and dark themes, a system-following mode, and three accents (vermilion, forest, ink). Reduced motion and a soft completion tick are available.
@@ -43,6 +45,7 @@ Warm paper, deep ink, a little motion. Everything lives on your machine.
 | ![Journal, light](docs/journal-light-1280.png) | ![Journal, dark](docs/journal-dark-900.png) |
 | ![Library, light](docs/library-light-1280.png) | ![Library, dark](docs/library-dark-900.png) |
 | ![Stash, light](docs/stash-light-1280.png) | ![Stash, dark](docs/stash-dark-900.png) |
+| ![Alarms, light](docs/alarms-light-1280.png) | ![Alarms, dark](docs/alarms-dark-900.png) |
 | ![History, light](docs/history-light-1280.png) | ![History, dark](docs/history-dark-900.png) |
 | ![Settings, light](docs/settings-light-1280.png) | ![Settings, dark](docs/settings-dark-900.png) |
 
@@ -94,6 +97,18 @@ Ritual schedules reminders in the main process, not in the renderer:
 - Windows Focus Assist / Do Not Disturb can silence native notifications. Ritual still shows its in-app prompt when the window is open.
 - If a reminder has no custom note, the notification uses a short line based on its time of day.
 
+## Alarm behaviour
+
+Alarms are deliberately louder than reminders:
+
+- An alarm rings at its exact time. One-off alarms ring once; repeating alarms return on the days you chose.
+- **Quick reminders** create a one-off alarm 10, 20, 30 or 60 minutes from now, rounded up to the next whole minute so it never rings early.
+- Alarms ignore quiet hours and the reminder pause switch. They are a promise to be interrupted, not a nudge.
+- A ringing alarm opens the app and shows a full-screen prompt with a chime. **Snooze** offers 5, 10 or 20 minutes; **Stop alarm** dismisses it.
+- A snooze is temporary: the alarm keeps its original schedule and rings again at the snoozed time.
+- The scheduler uses the same 90-second grace window as reminders, so a brief sleep or a closed window does not lose a just-due alarm.
+- Alarms are only delivered while Ritual is running. Minimizing or closing to the tray keeps the app alive; quitting stops them.
+
 ## Where your data lives
 
 Ritual stores everything in one JSON file under your Windows application-data folder:
@@ -109,7 +124,7 @@ Alongside it you may find:
 - `data.pre-migration-v*.json` — a copy taken before applying a schema migration.
 - `data.corrupt-*.json` — quarantined files if a read failed.
 
-Use **Settings → Your data → Export** to write a portable JSON backup, and **Import** to restore one. Import validates the file and refuses incompatible or malformed data. **Reset** clears rituals, journal pages, library keepsakes, stash items and history, and returns to onboarding, after making a safety copy.
+Use **Settings → Your data → Export** to write a portable JSON backup, and **Import** to restore one. Import validates the file and refuses incompatible or malformed data. **Reset** clears rituals, journal pages, library keepsakes, stash items, alarms and history, and returns to onboarding, after making a safety copy.
 
 Archived and deleted rituals leave a tombstone so past days in History still make sense; deleting a ritual does not rewrite your history.
 
@@ -122,7 +137,7 @@ Library pictures are resized and re-encoded when you attach them, then stored as
 - Handwritten CSS with custom properties; Fraunces and Geist are bundled through `@fontsource`, so the app works offline.
 - `motion` for restrained enter/exit and reorder animation, with a reduced-motion path.
 - Main process owns the store, scheduling, tray, notifications, login item, and file dialogs. The preload exposes a small typed IPC bridge; the renderer only calls that bridge.
-- Domain logic — recurrence, today's list, streaks, reminder candidates, quiet hours, snooze, journal helpers, link normalisation and stash search — lives in `src/shared` and is unit tested without Electron.
+- Domain logic — recurrence, today's list, streaks, reminder candidates, quiet hours, snooze, alarm schedules, journal helpers, link normalisation and stash search — lives in `src/shared` and is unit tested without Electron.
 
 ```text
 src/
@@ -130,7 +145,7 @@ src/
   preload/    Typed bridge between main and renderer
   renderer/   React app, screens, components, styles
   shared/     Domain types and pure logic used by both sides
-tests/        Vitest suites for recurrence, streaks, reminders, persistence
+tests/        Vitest suites for recurrence, streaks, reminders, alarms, stash, persistence
 docs/         Smoke-test screenshots and report
 build/        Generated icons and installer resources
 ```
@@ -154,13 +169,13 @@ Ritual is deliberately small and offline:
 
 - Windows only. There is no macOS, Linux, mobile, or web build.
 - No cloud sync, accounts, or multi-device support. Moving data means exporting and importing the JSON file.
-- Journal pages, library keepsakes and stash items are local to this device and are deleted for good when removed; only the pre-reset/pre-import safety copies can bring them back.
+- Journal pages, library keepsakes, stash items and alarms are local to this device and are deleted for good when removed; only the pre-reset/pre-import safety copies can bring them back.
 - Library and stash pictures live inside the JSON data file. A large collection of photos will make the file and each save bigger; exports include the pictures.
-- Reminders require the app to be running (including in the tray). Windows must be awake; sleep delays delivery.
-- Notifications depend on Windows notification settings and Focus Assist.
+- Reminders and alarms require the app to be running (including in the tray). Windows must be awake; sleep delays delivery.
+- Notifications depend on Windows notification settings and Focus Assist. Alarms still ring in the app when native notifications are silenced.
 - The UI is English-only and the date keys follow the local system date.
 - Installers are unsigned, so SmartScreen warnings are expected.
-- Reminder times are minute-granular; sub-minute precision is not supported.
+- Reminder and alarm times are minute-granular; sub-minute precision is not supported.
 
 ## License
 
