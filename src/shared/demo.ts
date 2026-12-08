@@ -7,6 +7,7 @@ import type {
   JournalMood,
   LibraryItem,
   Ritual,
+  StashItem,
   TimeOfDay
 } from './types'
 import { ALL_DAYS, SCHEMA_VERSION } from './types'
@@ -218,6 +219,80 @@ const DEMO_LIBRARY: DemoLibrary[] = [
   }
 ]
 
+interface DemoStash {
+  name: string
+  location: string
+  container: string
+  note: string
+  seenDaysAgo: number
+  image?: 'dusk' | 'moss'
+  borrowedBy?: string
+  borrowedDaysAgo?: number
+}
+
+const DEMO_STASH: DemoStash[] = [
+  {
+    name: 'Passport',
+    location: 'Study',
+    container: 'Fireproof box',
+    note: 'In the blue folder with the birth certificates.',
+    seenDaysAgo: 212
+  },
+  {
+    name: 'Spare keys',
+    location: 'Hallway',
+    container: 'Key hook by the door',
+    note: 'Front door and the bike lock. The little brass one is the shed.',
+    seenDaysAgo: 4
+  },
+  {
+    name: 'Warranty folder',
+    location: 'Study',
+    container: 'Filing cabinet, bottom drawer',
+    note: 'Boiler, washing machine and the new mattress.',
+    seenDaysAgo: 63
+  },
+  {
+    name: 'Drill',
+    location: 'Shed',
+    container: 'Shelf above the workbench',
+    note: 'Two batteries. The chuck key is taped inside the lid.',
+    seenDaysAgo: 18,
+    borrowedBy: 'Sam',
+    borrowedDaysAgo: 12
+  },
+  {
+    name: 'Tent poles',
+    location: 'Loft',
+    container: 'Grey duffel bag',
+    note: 'The long bag behind the water tank. Bring the mallet too.',
+    seenDaysAgo: 141,
+    image: 'dusk'
+  },
+  {
+    name: 'Camping stove',
+    location: 'Loft',
+    container: 'Green crate',
+    note: 'Gas canister is half full. There is a spare in the shed.',
+    seenDaysAgo: 141,
+    image: 'moss'
+  },
+  {
+    name: 'HDMI cable',
+    location: 'Living room',
+    container: 'Drawer under the TV',
+    note: 'The longer one, for the projector.',
+    seenDaysAgo: 33
+  },
+  {
+    name: 'Bike lock',
+    location: 'Hallway',
+    container: 'Basket under the coats',
+    note: 'Combination is the year we moved in.',
+    seenDaysAgo: 9
+  }
+]
+
 export function buildDemoData(now: Date = new Date()): AppData {
   const base = createDefaultData(now)
   const start = addDays(now, -46)
@@ -322,6 +397,37 @@ export function buildDemoData(now: Date = new Date()): AppData {
     }
   })
 
+  const stash: StashItem[] = DEMO_STASH.map((entry) => {
+    const seen = addDays(now, -entry.seenDaysAgo)
+    const seenStamp = new Date(seen.getFullYear(), seen.getMonth(), seen.getDate(), 11, 40)
+    const borrowed = entry.borrowedDaysAgo === undefined ? seen : addDays(now, -entry.borrowedDaysAgo)
+    const borrowedStamp = new Date(
+      borrowed.getFullYear(),
+      borrowed.getMonth(),
+      borrowed.getDate(),
+      17,
+      15
+    )
+    return {
+      id: newId(),
+      name: entry.name,
+      location: entry.location,
+      container: entry.container,
+      note: entry.note,
+      image:
+        entry.image === 'dusk'
+          ? DEMO_DUSK_IMAGE
+          : entry.image === 'moss'
+            ? DEMO_MOSS_IMAGE
+            : null,
+      lastSeenAt: seenStamp.toISOString(),
+      borrowedBy: entry.borrowedBy ?? null,
+      borrowedAt: entry.borrowedBy ? borrowedStamp.toISOString() : null,
+      createdAt: seenStamp.toISOString(),
+      updatedAt: seenStamp.toISOString()
+    }
+  })
+
   return {
     ...base,
     schemaVersion: SCHEMA_VERSION,
@@ -329,6 +435,7 @@ export function buildDemoData(now: Date = new Date()): AppData {
     completions,
     journal,
     library,
+    stash,
     settings: {
       ...base.settings,
       theme: 'light',

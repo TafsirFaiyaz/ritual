@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 2 as const
+export const SCHEMA_VERSION = 3 as const
 
 export const TIME_OF_DAY = ['morning', 'afternoon', 'evening', 'anytime'] as const
 export type TimeOfDay = (typeof TIME_OF_DAY)[number]
@@ -93,6 +93,21 @@ export interface JournalEntry {
   updatedAt: string
 }
 
+export interface StashItem {
+  id: string
+  name: string
+  location: string
+  container: string
+  note: string
+  image: string | null
+  /** When the item was last confirmed to be in its place. */
+  lastSeenAt: string
+  borrowedBy: string | null
+  borrowedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
 export interface Settings {
   theme: ThemePreference
   accent: AccentChoice
@@ -117,6 +132,7 @@ export interface AppData {
   completions: CompletionRecord[]
   library: LibraryItem[]
   journal: JournalEntry[]
+  stash: StashItem[]
   settings: Settings
 }
 
@@ -190,6 +206,24 @@ export interface JournalInput {
   title?: string
   body?: string
   mood?: JournalMood | null
+}
+
+export interface StashItemInput {
+  name: string
+  location: string
+  container?: string
+  note?: string
+  image?: string | null
+  borrowedBy?: string | null
+}
+
+export interface StashItemPatch {
+  name?: string
+  location?: string
+  container?: string
+  note?: string
+  image?: string | null
+  borrowedBy?: string | null
 }
 
 export type SnoozeOption = '10m' | '1h' | 'tomorrow'

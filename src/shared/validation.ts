@@ -10,6 +10,7 @@ import type {
   QuietHours,
   Ritual,
   Settings,
+  StashItem,
   ThemePreference,
   TimeOfDay
 } from './types'
@@ -345,6 +346,69 @@ function normalizeJournalEntry(value: unknown, index: number, nowIso: string): J
   }
 }
 
+function normalizeStashItem(value: unknown, index: number, nowIso: string): StashItem {
+  if (!isRecord(value)) throw new ValidationError(`stash[${index}] must be an object.`)
+  const path = `stash[${index}]`
+  const id = asString(value.id, `${path}.id`).trim()
+  if (!id) throw new ValidationError(`${path}.id cannot be empty.`)
+  const name = asString(value.name, `${path}.name`).trim()
+  if (!name) throw new ValidationError(`${path}.name cannot be empty.`)
+  if (name.length > 160) {
+    throw new ValidationError(`${path}.name is too long (160 characters max).`)
+  }
+  const location = asString(value.location, `${path}.location`).trim()
+  if (!location) throw new ValidationError(`${path}.location cannot be empty.`)
+  if (location.length > 120) {
+    throw new ValidationError(`${path}.location is too long (120 characters max).`)
+  }
+  const container = asString(value.container, `${path}.container`, '').trim()
+  if (container.length > 120) {
+    throw new ValidationError(`${path}.container is too long (120 characters max).`)
+  }
+  const note = asString(value.note, `${path}.note`, '').trim()
+  if (note.length > 4000) {
+    throw new ValidationError(`${path}.note is too long (4000 characters max).`)
+  }
+  let borrowedBy: string | null = null
+  if (value.borrowedBy !== null && value.borrowedBy !== undefined) {
+    if (typeof value.borrowedBy !== 'string') {
+      throw new ValidationError(`${path}.borrowedBy must be a name or null.`)
+    }
+    borrowedBy = value.borrowedBy.trim() || null
+    if (borrowedBy && borrowedBy.length > 120) {
+      throw new ValidationError(`${path}.borrowedBy is too long (120 characters max).`)
+    }
+  }
+  const lastSeenAt = isValidIso(value.lastSeenAt)
+    ? new Date(value.lastSeenAt as string).toISOString()
+    : nowIso
+  let borrowedAt: string | null = null
+  if (borrowedBy) {
+    borrowedAt = isValidIso(value.borrowedAt)
+      ? new Date(value.borrowedAt as string).toISOString()
+      : lastSeenAt
+  }
+  const createdAt = isValidIso(value.createdAt)
+    ? new Date(value.createdAt as string).toISOString()
+    : nowIso
+  const updatedAt = isValidIso(value.updatedAt)
+    ? new Date(value.updatedAt as string).toISOString()
+    : createdAt
+  return {
+    id,
+    name,
+    location,
+    container,
+    note,
+    image: normalizeImage(value.image, `${path}.image`),
+    lastSeenAt,
+    borrowedBy,
+    borrowedAt,
+    createdAt,
+    updatedAt
+  }
+}
+
 export interface ValidationOptions {
   now?: Date
 }
@@ -434,6 +498,17 @@ export function validateAndMigrateAppData(raw: unknown, options: ValidationOptio
     journalDates.add(entry.dateKey)
   }
 
+  const stashSource = raw.stash === undefined ? [] : raw.stash
+  if (!Array.isArray(stashSource)) throw new ValidationError('stash must be an array.')
+  const stash = stashSource.map((item, index) => normalizeStashItem(item, index, nowIso))
+  const stashIds = new Set<string>()
+  for (const item of stash) {
+    if (stashIds.has(item.id)) {
+      throw new ValidationError(`Two stash items share the same id (${item.id}).`)
+    }
+    stashIds.add(item.id)
+  }
+
   const settings = normalizeSettings(raw.settings)
   const createdAt = isValidIso(raw.createdAt)
     ? new Date(raw.createdAt as string).toISOString()
@@ -453,6 +528,7 @@ export function validateAndMigrateAppData(raw: unknown, options: ValidationOptio
       completions,
       library,
       journal,
+      stash,
       settings: { ...settings, schemaVersion: SCHEMA_VERSION }
     },
     migrated: legacy,
@@ -478,6 +554,7 @@ export interface ExportEnvelope {
   completions: CompletionRecord[]
   library: LibraryItem[]
   journal: JournalEntry[]
+  stash: StashItem[]
   settings: Settings
   createdAt: string
   updatedAt: string
@@ -492,6 +569,7 @@ export function serializeExport(data: AppData, now: Date = new Date()): string {
     completions: data.completions,
     library: data.library,
     journal: data.journal,
+    stash: data.stash,
     settings: { ...data.settings, schemaVersion: SCHEMA_VERSION },
     createdAt: data.createdAt,
     updatedAt: data.updatedAt

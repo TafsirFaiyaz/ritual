@@ -24,7 +24,10 @@ import type {
   RitualInput,
   RitualPatch,
   SettingsPatch,
-  SnoozeOption
+  SnoozeOption,
+  StashItem,
+  StashItemInput,
+  StashItemPatch
 } from '@shared/types'
 import {
   ALL_DAYS,
@@ -501,6 +504,133 @@ export class RitualStore {
       if (!item) throw new ValidationError('That keepsake could not be found.')
       item.pinned = !item.pinned
       item.updatedAt = now.toISOString()
+    }, now)
+  }
+
+  createStashItem(input: StashItemInput, now: Date = new Date()): AppData {
+    const name = String(input.name ?? '').trim()
+    if (!name) throw new ValidationError('Give this item a name first.')
+    if (name.length > 160) throw new ValidationError('Item names can be up to 160 characters.')
+    const location = String(input.location ?? '').trim()
+    if (!location) throw new ValidationError('Say where it lives — a room, cupboard or box.')
+    if (location.length > 120) {
+      throw new ValidationError('Locations can be up to 120 characters.')
+    }
+    const container = String(input.container ?? '').trim()
+    if (container.length > 120) {
+      throw new ValidationError('Containers can be up to 120 characters.')
+    }
+    const note = String(input.note ?? '').trim()
+    if (note.length > 4000) {
+      throw new ValidationError('This note is too long (4000 characters max).')
+    }
+    const borrowedBy = String(input.borrowedBy ?? '').trim() || null
+    if (borrowedBy && borrowedBy.length > 120) {
+      throw new ValidationError('Borrower names can be up to 120 characters.')
+    }
+    const iso = now.toISOString()
+    return this.mutate((data) => {
+      const item: StashItem = {
+        id: newId(),
+        name,
+        location,
+        container,
+        note,
+        image: input.image ?? null,
+        lastSeenAt: iso,
+        borrowedBy,
+        borrowedAt: borrowedBy ? iso : null,
+        createdAt: iso,
+        updatedAt: iso
+      }
+      data.stash.push(item)
+    }, now)
+  }
+
+  updateStashItem(id: string, patch: StashItemPatch, now: Date = new Date()): AppData {
+    return this.mutate((data) => {
+      const item = data.stash.find((entry) => entry.id === id)
+      if (!item) throw new ValidationError('That stash item could not be found.')
+      const iso = now.toISOString()
+      let moved = false
+      if (patch.name !== undefined) {
+        const name = String(patch.name).trim()
+        if (!name) throw new ValidationError('A stash item needs a name.')
+        if (name.length > 160) throw new ValidationError('Item names can be up to 160 characters.')
+        item.name = name
+      }
+      if (patch.location !== undefined) {
+        const location = String(patch.location).trim()
+        if (!location) throw new ValidationError('A stash item needs a place.')
+        if (location.length > 120) {
+          throw new ValidationError('Locations can be up to 120 characters.')
+        }
+        moved = moved || location !== item.location
+        item.location = location
+      }
+      if (patch.container !== undefined) {
+        const container = String(patch.container).trim()
+        if (container.length > 120) {
+          throw new ValidationError('Containers can be up to 120 characters.')
+        }
+        moved = moved || container !== item.container
+        item.container = container
+      }
+      if (patch.note !== undefined) {
+        const note = String(patch.note).trim()
+        if (note.length > 4000) {
+          throw new ValidationError('This note is too long (4000 characters max).')
+        }
+        item.note = note
+      }
+      if (patch.image !== undefined) item.image = patch.image
+      if (patch.borrowedBy !== undefined) {
+        const borrower = String(patch.borrowedBy ?? '').trim() || null
+        if (borrower && borrower.length > 120) {
+          throw new ValidationError('Borrower names can be up to 120 characters.')
+        }
+        if (borrower !== item.borrowedBy) {
+          item.borrowedBy = borrower
+          item.borrowedAt = borrower ? iso : null
+        }
+      }
+      if (moved) item.lastSeenAt = iso
+      item.updatedAt = iso
+    }, now)
+  }
+
+  markStashSeen(id: string, now: Date = new Date()): AppData {
+    return this.mutate((data) => {
+      const item = data.stash.find((entry) => entry.id === id)
+      if (!item) throw new ValidationError('That stash item could not be found.')
+      const iso = now.toISOString()
+      item.lastSeenAt = iso
+      item.updatedAt = iso
+    }, now)
+  }
+
+  setStashBorrower(id: string, borrower: string | null, now: Date = new Date()): AppData {
+    const name = String(borrower ?? '').trim() || null
+    if (name && name.length > 120) {
+      throw new ValidationError('Borrower names can be up to 120 characters.')
+    }
+    return this.mutate((data) => {
+      const item = data.stash.find((entry) => entry.id === id)
+      if (!item) throw new ValidationError('That stash item could not be found.')
+      const iso = now.toISOString()
+      if (name !== item.borrowedBy) {
+        item.borrowedBy = name
+        item.borrowedAt = name ? iso : null
+      }
+      item.updatedAt = iso
+    }, now)
+  }
+
+  deleteStashItem(id: string, now: Date = new Date()): AppData {
+    return this.mutate((data) => {
+      const index = data.stash.findIndex((item) => item.id === id)
+      if (index < 0) throw new ValidationError('That stash item could not be found.')
+      data.stash.splice(index, 1)
     }, now)
   }
 

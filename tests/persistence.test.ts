@@ -97,13 +97,14 @@ describe('JSON persistence', () => {
     expect(data.rituals[0]?.repeatDays).toEqual([0, 1, 2, 3, 4, 5, 6])
     expect(data.settings.theme).toBe('dark')
     expect(data.settings.notificationsEnabled).toBe(true)
-    expect(data.schemaVersion).toBe(2)
+    expect(data.schemaVersion).toBe(3)
     expect(data.library).toEqual([])
     expect(data.journal).toEqual([])
+    expect(data.stash).toEqual([])
     expect(readdirSync(dir).some((name) => name.startsWith('data.pre-migration-v0'))).toBe(true)
   })
 
-  it('migrates schema 1 data by adding empty library and journal collections', () => {
+  it('migrates schema 1 data by adding empty library, journal and stash collections', () => {
     const dir = tempDir()
     const legacy = {
       schemaVersion: 1,
@@ -114,10 +115,30 @@ describe('JSON persistence', () => {
     writeFileSync(join(dir, 'data.json'), JSON.stringify(legacy), 'utf8')
     const store = new RitualStore(dir)
     const data = store.load(NOW)
-    expect(data.schemaVersion).toBe(2)
+    expect(data.schemaVersion).toBe(3)
     expect(data.library).toEqual([])
     expect(data.journal).toEqual([])
+    expect(data.stash).toEqual([])
     expect(readdirSync(dir).some((name) => name.startsWith('data.pre-migration-v1'))).toBe(true)
+  })
+
+  it('migrates schema 2 data by adding an empty stash', () => {
+    const dir = tempDir()
+    const legacy = {
+      schemaVersion: 2,
+      rituals: [],
+      completions: [],
+      library: [],
+      journal: [],
+      settings: { onboardingComplete: true, theme: 'dark' }
+    }
+    writeFileSync(join(dir, 'data.json'), JSON.stringify(legacy), 'utf8')
+    const store = new RitualStore(dir)
+    const data = store.load(NOW)
+    expect(data.schemaVersion).toBe(3)
+    expect(data.stash).toEqual([])
+    expect(data.settings.theme).toBe('dark')
+    expect(readdirSync(dir).some((name) => name.startsWith('data.pre-migration-v2'))).toBe(true)
   })
 
   it('round-trips an export through import', () => {
@@ -215,7 +236,50 @@ describe('JSON persistence', () => {
     expect(store.data.library).toHaveLength(0)
   })
 
-  it('round-trips journal pages and library pictures through export and import', () => {
+  it('creates, moves, lends and removes stash items', () => {
+    const dir = tempDir()
+    const store = new RitualStore(dir)
+    store.load(NOW)
+    store.createStashItem(
+      {
+        name: 'Passport',
+        location: 'Study',
+        container: 'Fireproof box',
+        note: 'Blue folder.',
+        image: TINY_PNG
+      },
+      NOW
+    )
+    const item = store.data.stash[0]
+    expect(item?.name).toBe('Passport')
+    expect(item?.lastSeenAt).toBe(NOW.toISOString())
+    expect(item?.borrowedBy).toBeNull()
+
+    const later = new Date(2026, 4, 20, 18, 30)
+    store.updateStashItem(item!.id, { location: 'Hallway', container: 'Top shelf' }, later)
+    expect(store.data.stash[0]?.location).toBe('Hallway')
+    expect(store.data.stash[0]?.lastSeenAt).toBe(later.toISOString())
+
+    store.setStashBorrower(item!.id, 'Sam', later)
+    expect(store.data.stash[0]?.borrowedBy).toBe('Sam')
+    expect(store.data.stash[0]?.borrowedAt).toBe(later.toISOString())
+
+    store.setStashBorrower(item!.id, null, later)
+    expect(store.data.stash[0]?.borrowedBy).toBeNull()
+    expect(store.data.stash[0]?.borrowedAt).toBeNull()
+
+    store.markStashSeen(item!.id, new Date(2026, 4, 21, 8, 0))
+    expect(store.data.stash[0]?.lastSeenAt).toBe(new Date(2026, 4, 21, 8, 0).toISOString())
+
+    const reloaded = new RitualStore(dir)
+    const data = reloaded.load(NOW)
+    expect(data.stash[0]?.image).toBe(TINY_PNG)
+
+    store.deleteStashItem(item!.id, later)
+    expect(store.data.stash).toHaveLength(0)
+  })
+
+  it('round-trips journal pages, library pictures and stash items through export and import', () => {
     const dir = tempDir()
     const store = new RitualStore(dir)
     store.load(NOW)
@@ -227,6 +291,10 @@ describe('JSON persistence', () => {
       { kind: 'link', title: 'Reference', url: 'https://example.com', image: TINY_PNG },
       NOW
     )
+    store.createStashItem(
+      { name: 'Spare keys', location: 'Hallway', container: 'Key hook' },
+      NOW
+    )
     const exported = store.exportToText(NOW)
 
     const other = new RitualStore(tempDir())
@@ -236,6 +304,7 @@ describe('JSON persistence', () => {
     expect(other.data.journal[0]?.mood).toBe('grateful')
     expect(other.data.library[0]?.title).toBe('Reference')
     expect(other.data.library[0]?.image).toBe(TINY_PNG)
+    expect(other.data.stash[0]?.name).toBe('Spare keys')
   })
 
   it('backs up before a full reset', () => {

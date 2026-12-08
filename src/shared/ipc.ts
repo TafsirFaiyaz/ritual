@@ -7,7 +7,9 @@ import type {
   RitualInput,
   RitualPatch,
   SettingsPatch,
-  SnoozeOption
+  SnoozeOption,
+  StashItemInput,
+  StashItemPatch
 } from './types'
 
 export const IPC = {
@@ -27,7 +29,12 @@ export const IPC = {
   updateLibraryItem: 'ritual:update-library-item',
   deleteLibraryItem: 'ritual:delete-library-item',
   toggleLibraryPin: 'ritual:toggle-library-pin',
-  pickLibraryImage: 'ritual:pick-library-image',
+  createStashItem: 'ritual:create-stash-item',
+  updateStashItem: 'ritual:update-stash-item',
+  deleteStashItem: 'ritual:delete-stash-item',
+  markStashSeen: 'ritual:mark-stash-seen',
+  setStashBorrower: 'ritual:set-stash-borrower',
+  pickImage: 'ritual:pick-image',
   openExternal: 'ritual:open-external',
   updateSettings: 'ritual:update-settings',
   completeOnboarding: 'ritual:complete-onboarding',
@@ -53,6 +60,7 @@ export type AppRoute =
   | 'rituals'
   | 'journal'
   | 'library'
+  | 'stash'
   | 'history'
   | 'settings'
 
@@ -113,7 +121,12 @@ export interface RitualBridge {
   updateLibraryItem(id: string, patch: LibraryItemPatch): Promise<AppSnapshot>
   deleteLibraryItem(id: string): Promise<AppSnapshot>
   toggleLibraryPin(id: string): Promise<AppSnapshot>
-  pickLibraryImage(): Promise<PickImageResult>
+  createStashItem(input: StashItemInput): Promise<AppSnapshot>
+  updateStashItem(id: string, patch: StashItemPatch): Promise<AppSnapshot>
+  deleteStashItem(id: string): Promise<AppSnapshot>
+  markStashSeen(id: string): Promise<AppSnapshot>
+  setStashBorrower(id: string, borrower: string | null): Promise<AppSnapshot>
+  pickImage(): Promise<PickImageResult>
   openExternal(url: string): Promise<void>
   updateSettings(patch: SettingsPatch): Promise<AppSnapshot>
   completeOnboarding(input: OnboardingInput): Promise<AppSnapshot>

@@ -19,7 +19,9 @@ import type {
   RitualInput,
   RitualPatch,
   SettingsPatch,
-  SnoozeOption
+  SnoozeOption,
+  StashItemInput,
+  StashItemPatch
 } from '@shared/types'
 import { todayKey } from '@shared/date'
 import { IPC, type PickImageResult } from '@shared/ipc'
@@ -135,7 +137,32 @@ export function registerIpc(deps: IpcDependencies): void {
     return publish()
   })
 
-  handle(IPC.pickLibraryImage, async (): Promise<PickImageResult> => {
+  handle(IPC.createStashItem, (input: StashItemInput) => {
+    store.createStashItem(input)
+    return publish()
+  })
+
+  handle(IPC.updateStashItem, (id: string, patch: StashItemPatch) => {
+    store.updateStashItem(id, patch)
+    return publish()
+  })
+
+  handle(IPC.deleteStashItem, (id: string) => {
+    store.deleteStashItem(id)
+    return publish()
+  })
+
+  handle(IPC.markStashSeen, (id: string) => {
+    store.markStashSeen(id)
+    return publish()
+  })
+
+  handle(IPC.setStashBorrower, (id: string, borrower: string | null) => {
+    store.setStashBorrower(id, borrower)
+    return publish()
+  })
+
+  handle(IPC.pickImage, async (): Promise<PickImageResult> => {
     const win = getWindow()
     const options: OpenDialogOptions = {
       title: 'Choose a picture',
