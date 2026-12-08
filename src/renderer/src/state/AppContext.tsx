@@ -9,6 +9,9 @@ import {
   type ReactNode
 } from 'react'
 import type {
+  AlarmInput,
+  AlarmPatch,
+  AlarmSnoozeOption,
   AppSnapshot,
   JournalInput,
   LibraryItemInput,
@@ -23,7 +26,7 @@ import type {
   TimeOfDay
 } from '@shared/types'
 import { toDateKey } from '@shared/date'
-import type { PickImageResult, ReminderFiredEvent } from '@shared/ipc'
+import type { AlarmFiredEvent, PickImageResult, ReminderFiredEvent } from '@shared/ipc'
 import { useAppShortcuts } from '../lib/useAppShortcuts'
 import { errorMessage } from '../lib/format'
 
@@ -80,6 +83,11 @@ interface AppContextValue {
   deleteStashItem: (id: string) => Promise<void>
   markStashSeen: (id: string) => Promise<void>
   setStashBorrower: (id: string, borrower: string | null) => Promise<void>
+  createAlarm: (input: AlarmInput) => Promise<void>
+  updateAlarm: (id: string, patch: AlarmPatch) => Promise<void>
+  deleteAlarm: (id: string) => Promise<void>
+  toggleAlarm: (id: string, enabled: boolean) => Promise<void>
+  snoozeAlarm: (id: string, option: AlarmSnoozeOption) => Promise<void>
   pickImage: () => Promise<PickImageResult>
   openExternal: (url: string) => Promise<void>
   updateSettings: (patch: SettingsPatch) => Promise<void>
@@ -102,6 +110,8 @@ interface AppContextValue {
   closeQuickAdd: () => void
   reminder: ReminderFiredEvent | null
   dismissReminder: () => void
+  alarm: AlarmFiredEvent | null
+  dismissAlarm: () => void
   highlightId: string | null
   setHighlightId: (id: string | null) => void
 }
@@ -155,6 +165,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     section: 'morning'
   })
   const [reminder, setReminder] = useState<ReminderFiredEvent | null>(null)
+  const [alarmQueue, setAlarmQueue] = useState<AlarmFiredEvent[]>([])
   const [highlightId, setHighlightId] = useState<string | null>(null)
 
   const snapshotRef = useRef<AppSnapshot | null>(null)
@@ -248,7 +259,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const offReminder = window.ritual.onReminderFired((event) => {
       setReminder(event)
     })
-    return () => offReminder()
+    const offAlarm = window.ritual.onAlarmFired((event) => {
+      setAlarmQueue((current) =>
+        current.some((item) => item.alarmId === event.alarmId && item.at === event.at)
+          ? current
+          : [...current, event]
+      )
+    })
+    return () => {
+      offReminder()
+      offAlarm()
+    }
   }, [])
 
   useEffect(() => {
@@ -502,6 +523,65 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [run]
   )
 
+  const createAlarm = useCallback(
+    async (input: AlarmInput) => {
+      await run(async () => {
+        const next = await window.ritual.createAlarm(input)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const updateAlarm = useCallback(
+    async (id: string, patch: AlarmPatch) => {
+      await run(async () => {
+        const next = await window.ritual.updateAlarm(id, patch)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const deleteAlarm = useCallback(
+    async (id: string) => {
+      await run(async () => {
+        const next = await window.ritual.deleteAlarm(id)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const toggleAlarm = useCallback(
+    async (id: string, enabled: boolean) => {
+      await run(async () => {
+        const next = await window.ritual.toggleAlarm(id, enabled)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const snoozeAlarm = useCallback(
+    async (id: string, option: AlarmSnoozeOption) => {
+      await run(async () => {
+        const next = await window.ritual.snoozeAlarm(id, option)
+        setSnapshot(next)
+        snapshotRef.current = next
+      })
+    },
+    [run]
+  )
+
+  const dismissAlarm = useCallback(() => {
+    setAlarmQueue((current) => current.slice(1))
+  }, [])
+
   const pickImage = useCallback(async (): Promise<PickImageResult> => {
     return run(() => window.ritual.pickImage())
   }, [run])
@@ -657,6 +737,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteStashItem,
       markStashSeen,
       setStashBorrower,
+      createAlarm,
+      updateAlarm,
+      deleteAlarm,
+      toggleAlarm,
+      snoozeAlarm,
       pickImage,
       openExternal,
       updateSettings,
@@ -679,6 +764,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       closeQuickAdd,
       reminder,
       dismissReminder: () => setReminder(null),
+      alarm: alarmQueue[0] ?? null,
+      dismissAlarm,
       highlightId,
       setHighlightId
     }),
@@ -709,6 +796,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteStashItem,
       markStashSeen,
       setStashBorrower,
+      createAlarm,
+      updateAlarm,
+      deleteAlarm,
+      toggleAlarm,
+      snoozeAlarm,
       pickImage,
       openExternal,
       updateSettings,
@@ -730,6 +822,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openQuickAdd,
       closeQuickAdd,
       reminder,
+      alarmQueue,
+      dismissAlarm,
       highlightId
     ]
   )

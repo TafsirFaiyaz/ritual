@@ -49,7 +49,7 @@ export function Settings() {
   const reset = async (): Promise<void> => {
     const confirmed = await requestConfirm({
       title: 'Start over?',
-      body: 'This clears your rituals, journal, library and history and returns to onboarding. A timestamped safety backup is kept in your data folder first.',
+      body: 'This clears your rituals, journal, library, stash, alarms and history and returns to onboarding. A timestamped safety backup is kept in your data folder first.',
       confirmLabel: 'Reset everything',
       tone: 'danger'
     })
@@ -188,7 +188,8 @@ export function Settings() {
             <div className="setting-row__copy">
               <span className="setting-row__title">Quiet hours</span>
               <p className="setting-row__hint">
-                Reminders during this window wait until it ends. Snoozes respect it too.
+                Reminders during this window wait until it ends. Snoozes respect it too; alarms
+                still ring.
               </p>
             </div>
             <div className="setting-row__control setting-row__control--stack">
@@ -232,7 +233,7 @@ export function Settings() {
             <div className="setting-row__copy">
               <span className="setting-row__title">Pause all reminders</span>
               <p className="setting-row__hint">
-                The list stays; nothing interrupts. Useful for a holiday or a hard week.
+                The list stays; nothing nudges. Alarms still ring — they are a promise, not a nudge.
               </p>
             </div>
             <Toggle

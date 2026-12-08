@@ -1,5 +1,6 @@
 import { addDays, format, startOfDay } from 'date-fns'
 import {
+  AlarmClock,
   BookMarked,
   Boxes,
   CalendarDays,
@@ -12,7 +13,8 @@ import {
   Sun
 } from 'lucide-react'
 import type { AppRoute } from '@shared/ipc'
-import { toDateKey } from '@shared/date'
+import { formatTime12, toDateKey } from '@shared/date'
+import { nextAlarm } from '@shared/alarms'
 import { computeOverallStreak } from '@shared/streaks'
 import { useApp } from '../state/AppContext'
 
@@ -27,13 +29,15 @@ const NAV: Array<{ route: AppRoute; label: string; icon: typeof Sun; shortcut: s
   { route: 'journal', label: 'Journal', icon: NotebookPen, shortcut: '3' },
   { route: 'library', label: 'Library', icon: BookMarked, shortcut: '4' },
   { route: 'stash', label: 'Stash', icon: Boxes, shortcut: '5' },
-  { route: 'history', label: 'History', icon: CalendarDays, shortcut: '6' },
-  { route: 'settings', label: 'Settings', icon: SlidersHorizontal, shortcut: '7' }
+  { route: 'alarms', label: 'Alarms', icon: AlarmClock, shortcut: '6' },
+  { route: 'history', label: 'History', icon: CalendarDays, shortcut: '7' },
+  { route: 'settings', label: 'Settings', icon: SlidersHorizontal, shortcut: '8' }
 ]
 
 export function Sidebar({ route, onNavigate }: SidebarProps) {
   const { snapshot, now, openEditor } = useApp()
   const streak = snapshot ? computeOverallStreak(snapshot.completions, now) : 0
+  const upcoming = snapshot ? nextAlarm(snapshot.alarms, now) : null
 
   const completedKeys = new Set(
     snapshot?.completions.filter((record) => record.completedAt).map((record) => record.dateKey) ?? []
@@ -100,6 +104,20 @@ export function Sidebar({ route, onNavigate }: SidebarProps) {
         <span>Local time</span>
         <strong className="tabular">{format(now, 'h:mm a')}</strong>
       </div>
+
+      <button
+        type="button"
+        className="sidebar__alarm"
+        onClick={() => onNavigate('alarms')}
+        aria-label={
+          upcoming
+            ? `Next alarm at ${formatTime12(upcoming.alarm.time)} — open Alarms`
+            : 'No alarms set — open Alarms'
+        }
+      >
+        <AlarmClock size={12} strokeWidth={1.9} aria-hidden="true" />
+        <span>{upcoming ? formatTime12(upcoming.alarm.time) : 'No alarms'}</span>
+      </button>
 
       <div className="sidebar__foot">
         <ShieldCheck size={11} strokeWidth={1.8} />

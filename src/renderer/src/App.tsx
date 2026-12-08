@@ -9,11 +9,13 @@ import { ConfirmDialog } from './components/ConfirmDialog'
 import { QuickAdd } from './components/QuickAdd'
 import { RitualEditor } from './components/RitualEditor'
 import { ReminderToast } from './components/ReminderToast'
+import { AlarmRing } from './components/AlarmRing'
 import { Today } from './screens/Today'
 import { Rituals } from './screens/Rituals'
 import { Journal } from './screens/Journal'
 import { Library } from './screens/Library'
 import { Stash } from './screens/Stash'
+import { Alarms } from './screens/Alarms'
 import { History } from './screens/History'
 import { Settings } from './screens/Settings'
 import { Onboarding } from './screens/Onboarding'
@@ -24,6 +26,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
   journal: 'Journal',
   library: 'Library',
   stash: 'Stash',
+  alarms: 'Alarms',
   history: 'History',
   settings: 'Settings'
 }
@@ -124,8 +127,9 @@ function AppFrame() {
         '3': 'journal',
         '4': 'library',
         '5': 'stash',
-        '6': 'history',
-        '7': 'settings'
+        '6': 'alarms',
+        '7': 'history',
+        '8': 'settings'
       }
       const next = routes[event.key]
       if (next) {
@@ -177,6 +181,7 @@ function AppFrame() {
               {route === 'journal' && <Journal />}
               {route === 'library' && <Library />}
               {route === 'stash' && <Stash />}
+              {route === 'alarms' && <Alarms />}
               {route === 'history' && <History onNavigateToday={() => navigate('today')} />}
               {route === 'settings' && <Settings />}
             </div>
@@ -194,6 +199,7 @@ function AppFrame() {
           if (ritualId) setHighlightId(ritualId)
         }}
       />
+      <AlarmRing />
     </div>
   )
 }
