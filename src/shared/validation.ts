@@ -1,5 +1,6 @@
 import type {
   AccentChoice,
+  Alarm,
   AppData,
   ColorTag,
   CompletionRecord,
@@ -25,7 +26,7 @@ import {
   TIME_OF_DAY
 } from './types'
 import { DEFAULT_SETTINGS } from './defaults'
-import { isValidDateKey, isValidTimeOfDay } from './date'
+import { isValidDateKey, isValidTimeOfDay, toDateKey } from './date'
 import { normalizeHttpUrl } from './library'
 
 export class ValidationError extends Error {
@@ -137,6 +138,20 @@ function normalizeRepeatDays(value: unknown, path: string, legacy: boolean): num
     unique.add(day)
   }
   if (unique.size === 0) throw new ValidationError(`${path} must include at least one day.`)
+  return [...unique].sort((a, b) => a - b)
+}
+
+/** Alarms use an empty day list to mean “once”, so unlike rituals it is allowed. */
+function normalizeAlarmDays(value: unknown, path: string): number[] {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) throw new ValidationError(`${path} must be an array of weekdays.`)
+  const unique = new Set<number>()
+  for (const day of value) {
+    if (typeof day !== 'number' || !Number.isInteger(day) || day < 0 || day > 6) {
+      throw new ValidationError(`${path} must contain weekdays from 0 (Sunday) to 6 (Saturday).`)
+    }
+    unique.add(day)
+  }
   return [...unique].sort((a, b) => a - b)
 }
 
@@ -409,6 +424,63 @@ function normalizeStashItem(value: unknown, index: number, nowIso: string): Stas
   }
 }
 
+function normalizeAlarm(value: unknown, index: number, nowIso: string): Alarm {
+  if (!isRecord(value)) throw new ValidationError(`alarms[${index}] must be an object.`)
+  const path = `alarms[${index}]`
+  const id = asString(value.id, `${path}.id`).trim()
+  if (!id) throw new ValidationError(`${path}.id cannot be empty.`)
+  const label = asString(value.label, `${path}.label`, '').trim()
+  if (label.length > 120) {
+    throw new ValidationError(`${path}.label is too long (120 characters max).`)
+  }
+  const time = normalizeTime(value.time, `${path}.time`, '07:00')
+  const repeatDays = normalizeAlarmDays(value.repeatDays, `${path}.repeatDays`)
+  let dateKey: string | null = null
+  if (repeatDays.length === 0) {
+    if (value.dateKey === null || value.dateKey === undefined) {
+      dateKey = toDateKey(new Date(nowIso))
+    } else if (isValidDateKey(value.dateKey)) {
+      dateKey = value.dateKey
+    } else {
+      throw new ValidationError(`${path}.dateKey must be a local YYYY-MM-DD date.`)
+    }
+  }
+  const snoozedUntil =
+    value.snoozedUntil === null || value.snoozedUntil === undefined
+      ? null
+      : isValidIso(value.snoozedUntil)
+        ? new Date(value.snoozedUntil as string).toISOString()
+        : (() => {
+            throw new ValidationError(`${path}.snoozedUntil must be a valid date or null.`)
+          })()
+  const lastFiredAt =
+    value.lastFiredAt === null || value.lastFiredAt === undefined
+      ? null
+      : isValidIso(value.lastFiredAt)
+        ? new Date(value.lastFiredAt as string).toISOString()
+        : (() => {
+            throw new ValidationError(`${path}.lastFiredAt must be a valid date or null.`)
+          })()
+  const createdAt = isValidIso(value.createdAt)
+    ? new Date(value.createdAt as string).toISOString()
+    : nowIso
+  const updatedAt = isValidIso(value.updatedAt)
+    ? new Date(value.updatedAt as string).toISOString()
+    : createdAt
+  return {
+    id,
+    label,
+    time,
+    dateKey,
+    repeatDays,
+    enabled: asBoolean(value.enabled, `${path}.enabled`, true),
+    snoozedUntil,
+    lastFiredAt,
+    createdAt,
+    updatedAt
+  }
+}
+
 export interface ValidationOptions {
   now?: Date
 }
@@ -509,6 +581,17 @@ export function validateAndMigrateAppData(raw: unknown, options: ValidationOptio
     stashIds.add(item.id)
   }
 
+  const alarmsSource = raw.alarms === undefined ? [] : raw.alarms
+  if (!Array.isArray(alarmsSource)) throw new ValidationError('alarms must be an array.')
+  const alarms = alarmsSource.map((alarm, index) => normalizeAlarm(alarm, index, nowIso))
+  const alarmIds = new Set<string>()
+  for (const alarm of alarms) {
+    if (alarmIds.has(alarm.id)) {
+      throw new ValidationError(`Two alarms share the same id (${alarm.id}).`)
+    }
+    alarmIds.add(alarm.id)
+  }
+
   const settings = normalizeSettings(raw.settings)
   const createdAt = isValidIso(raw.createdAt)
     ? new Date(raw.createdAt as string).toISOString()
@@ -529,6 +612,7 @@ export function validateAndMigrateAppData(raw: unknown, options: ValidationOptio
       library,
       journal,
       stash,
+      alarms,
       settings: { ...settings, schemaVersion: SCHEMA_VERSION }
     },
     migrated: legacy,
@@ -555,6 +639,7 @@ export interface ExportEnvelope {
   library: LibraryItem[]
   journal: JournalEntry[]
   stash: StashItem[]
+  alarms: Alarm[]
   settings: Settings
   createdAt: string
   updatedAt: string
@@ -570,6 +655,7 @@ export function serializeExport(data: AppData, now: Date = new Date()): string {
     library: data.library,
     journal: data.journal,
     stash: data.stash,
+    alarms: data.alarms,
     settings: { ...data.settings, schemaVersion: SCHEMA_VERSION },
     createdAt: data.createdAt,
     updatedAt: data.updatedAt

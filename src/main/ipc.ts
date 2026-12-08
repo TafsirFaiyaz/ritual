@@ -11,6 +11,9 @@ import {
 import { readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type {
+  AlarmInput,
+  AlarmPatch,
+  AlarmSnoozeOption,
   AppSnapshot,
   JournalInput,
   LibraryItemInput,
@@ -159,6 +162,31 @@ export function registerIpc(deps: IpcDependencies): void {
 
   handle(IPC.setStashBorrower, (id: string, borrower: string | null) => {
     store.setStashBorrower(id, borrower)
+    return publish()
+  })
+
+  handle(IPC.createAlarm, (input: AlarmInput) => {
+    store.createAlarm(input)
+    return publish()
+  })
+
+  handle(IPC.updateAlarm, (id: string, patch: AlarmPatch) => {
+    store.updateAlarm(id, patch)
+    return publish()
+  })
+
+  handle(IPC.deleteAlarm, (id: string) => {
+    store.deleteAlarm(id)
+    return publish()
+  })
+
+  handle(IPC.toggleAlarm, (id: string, enabled: boolean) => {
+    store.toggleAlarm(id, enabled)
+    return publish()
+  })
+
+  handle(IPC.snoozeAlarm, (id: string, option: AlarmSnoozeOption) => {
+    store.snoozeAlarm(id, option)
     return publish()
   })
 

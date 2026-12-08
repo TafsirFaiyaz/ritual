@@ -1,4 +1,7 @@
 import type {
+  AlarmInput,
+  AlarmPatch,
+  AlarmSnoozeOption,
   AppSnapshot,
   JournalInput,
   LibraryItemInput,
@@ -34,6 +37,11 @@ export const IPC = {
   deleteStashItem: 'ritual:delete-stash-item',
   markStashSeen: 'ritual:mark-stash-seen',
   setStashBorrower: 'ritual:set-stash-borrower',
+  createAlarm: 'ritual:create-alarm',
+  updateAlarm: 'ritual:update-alarm',
+  deleteAlarm: 'ritual:delete-alarm',
+  toggleAlarm: 'ritual:toggle-alarm',
+  snoozeAlarm: 'ritual:snooze-alarm',
   pickImage: 'ritual:pick-image',
   openExternal: 'ritual:open-external',
   updateSettings: 'ritual:update-settings',
@@ -51,6 +59,7 @@ export const IPC = {
   openRitual: 'ritual:open-ritual',
   quickAdd: 'ritual:quick-add',
   reminderFired: 'ritual:reminder-fired',
+  alarmFired: 'ritual:alarm-fired',
   windowState: 'ritual:window-state',
   smokeConfigure: 'ritual:smoke-configure'
 } as const
@@ -61,6 +70,7 @@ export type AppRoute =
   | 'journal'
   | 'library'
   | 'stash'
+  | 'alarms'
   | 'history'
   | 'settings'
 
@@ -76,6 +86,13 @@ export interface ReminderFiredEvent {
   body: string
   kind: 'ritual' | 'digest' | 'snooze'
   dateKey: string
+  at: string
+}
+
+export interface AlarmFiredEvent {
+  alarmId: string
+  label: string
+  time: string
   at: string
 }
 
@@ -126,6 +143,11 @@ export interface RitualBridge {
   deleteStashItem(id: string): Promise<AppSnapshot>
   markStashSeen(id: string): Promise<AppSnapshot>
   setStashBorrower(id: string, borrower: string | null): Promise<AppSnapshot>
+  createAlarm(input: AlarmInput): Promise<AppSnapshot>
+  updateAlarm(id: string, patch: AlarmPatch): Promise<AppSnapshot>
+  deleteAlarm(id: string): Promise<AppSnapshot>
+  toggleAlarm(id: string, enabled: boolean): Promise<AppSnapshot>
+  snoozeAlarm(id: string, option: AlarmSnoozeOption): Promise<AppSnapshot>
   pickImage(): Promise<PickImageResult>
   openExternal(url: string): Promise<void>
   updateSettings(patch: SettingsPatch): Promise<AppSnapshot>
@@ -142,6 +164,7 @@ export interface RitualBridge {
   onOpenRitual(callback: (event: OpenRitualEvent) => void): () => void
   onQuickAdd(callback: () => void): () => void
   onReminderFired(callback: (event: ReminderFiredEvent) => void): () => void
+  onAlarmFired(callback: (event: AlarmFiredEvent) => void): () => void
   onWindowState(callback: (event: WindowStateEvent) => void): () => void
   onSmokeConfigure(callback: (event: SmokeConfigureEvent) => void): () => void
 }

@@ -34,6 +34,7 @@ export function createDefaultData(now: Date = new Date()): AppData {
     library: [],
     journal: [],
     stash: [],
+    alarms: [],
     settings: {
       ...DEFAULT_SETTINGS,
       quietHours: { ...DEFAULT_QUIET_HOURS }

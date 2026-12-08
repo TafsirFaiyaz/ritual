@@ -1,5 +1,6 @@
 import { addDays } from 'date-fns'
 import type {
+  Alarm,
   AppData,
   ColorTag,
   CompletionRecord,
@@ -10,7 +11,7 @@ import type {
   StashItem,
   TimeOfDay
 } from './types'
-import { ALL_DAYS, SCHEMA_VERSION } from './types'
+import { ALL_DAYS, SCHEMA_VERSION, WEEKDAYS, WEEKENDS } from './types'
 import { createDefaultData, newId } from './defaults'
 import { fromDateKey, timeOnDate, toDateKey } from './date'
 import { isRitualScheduledOn } from './recurrence'
@@ -293,6 +294,44 @@ const DEMO_STASH: DemoStash[] = [
   }
 ]
 
+interface DemoAlarm {
+  label: string
+  time: string
+  repeatDays: number[]
+  daysAhead?: number
+  enabled?: boolean
+}
+
+const DEMO_ALARMS: DemoAlarm[] = [
+  {
+    label: 'Morning light',
+    time: '06:45',
+    repeatDays: [...WEEKDAYS]
+  },
+  {
+    label: 'Stretch and water',
+    time: '09:30',
+    repeatDays: [...WEEKENDS]
+  },
+  {
+    label: 'Evening pages',
+    time: '21:15',
+    repeatDays: [...ALL_DAYS]
+  },
+  {
+    label: 'Call the plumber',
+    time: '09:00',
+    repeatDays: [],
+    daysAhead: 1
+  },
+  {
+    label: 'Deep work block',
+    time: '13:00',
+    repeatDays: [...WEEKDAYS],
+    enabled: false
+  }
+]
+
 export function buildDemoData(now: Date = new Date()): AppData {
   const base = createDefaultData(now)
   const start = addDays(now, -46)
@@ -428,6 +467,23 @@ export function buildDemoData(now: Date = new Date()): AppData {
     }
   })
 
+  const alarms: Alarm[] = DEMO_ALARMS.map((entry) => {
+    const stamp = addDays(now, -(entry.daysAhead ?? 0)).toISOString()
+    return {
+      id: newId(),
+      label: entry.label,
+      time: entry.time,
+      dateKey:
+        entry.repeatDays.length === 0 ? toDateKey(addDays(now, entry.daysAhead ?? 1)) : null,
+      repeatDays: [...entry.repeatDays],
+      enabled: entry.enabled ?? true,
+      snoozedUntil: null,
+      lastFiredAt: null,
+      createdAt: start.toISOString(),
+      updatedAt: stamp
+    }
+  })
+
   return {
     ...base,
     schemaVersion: SCHEMA_VERSION,
@@ -436,6 +492,7 @@ export function buildDemoData(now: Date = new Date()): AppData {
     journal,
     library,
     stash,
+    alarms,
     settings: {
       ...base.settings,
       theme: 'light',

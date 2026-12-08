@@ -97,10 +97,11 @@ describe('JSON persistence', () => {
     expect(data.rituals[0]?.repeatDays).toEqual([0, 1, 2, 3, 4, 5, 6])
     expect(data.settings.theme).toBe('dark')
     expect(data.settings.notificationsEnabled).toBe(true)
-    expect(data.schemaVersion).toBe(3)
+    expect(data.schemaVersion).toBe(4)
     expect(data.library).toEqual([])
     expect(data.journal).toEqual([])
     expect(data.stash).toEqual([])
+    expect(data.alarms).toEqual([])
     expect(readdirSync(dir).some((name) => name.startsWith('data.pre-migration-v0'))).toBe(true)
   })
 
@@ -115,10 +116,11 @@ describe('JSON persistence', () => {
     writeFileSync(join(dir, 'data.json'), JSON.stringify(legacy), 'utf8')
     const store = new RitualStore(dir)
     const data = store.load(NOW)
-    expect(data.schemaVersion).toBe(3)
+    expect(data.schemaVersion).toBe(4)
     expect(data.library).toEqual([])
     expect(data.journal).toEqual([])
     expect(data.stash).toEqual([])
+    expect(data.alarms).toEqual([])
     expect(readdirSync(dir).some((name) => name.startsWith('data.pre-migration-v1'))).toBe(true)
   })
 
@@ -135,10 +137,30 @@ describe('JSON persistence', () => {
     writeFileSync(join(dir, 'data.json'), JSON.stringify(legacy), 'utf8')
     const store = new RitualStore(dir)
     const data = store.load(NOW)
-    expect(data.schemaVersion).toBe(3)
+    expect(data.schemaVersion).toBe(4)
     expect(data.stash).toEqual([])
+    expect(data.alarms).toEqual([])
     expect(data.settings.theme).toBe('dark')
     expect(readdirSync(dir).some((name) => name.startsWith('data.pre-migration-v2'))).toBe(true)
+  })
+
+  it('migrates schema 3 data by adding an empty alarm list', () => {
+    const dir = tempDir()
+    const legacy = {
+      schemaVersion: 3,
+      rituals: [],
+      completions: [],
+      library: [],
+      journal: [],
+      stash: [],
+      settings: { onboardingComplete: true, theme: 'light' }
+    }
+    writeFileSync(join(dir, 'data.json'), JSON.stringify(legacy), 'utf8')
+    const store = new RitualStore(dir)
+    const data = store.load(NOW)
+    expect(data.schemaVersion).toBe(4)
+    expect(data.alarms).toEqual([])
+    expect(readdirSync(dir).some((name) => name.startsWith('data.pre-migration-v3'))).toBe(true)
   })
 
   it('round-trips an export through import', () => {
@@ -279,6 +301,83 @@ describe('JSON persistence', () => {
     expect(store.data.stash).toHaveLength(0)
   })
 
+  it('creates, edits, snoozes and clears alarms', () => {
+    const dir = tempDir()
+    const store = new RitualStore(dir)
+    store.load(NOW)
+    store.createAlarm({ label: 'Morning pages', time: '07:30', repeatDays: [] }, NOW)
+    const alarm = store.data.alarms[0]
+    expect(alarm?.label).toBe('Morning pages')
+    expect(alarm?.dateKey).toBe(toDateKey(new Date(2026, 4, 19)))
+    expect(alarm?.repeatDays).toEqual([])
+    expect(alarm?.enabled).toBe(true)
+
+    store.updateAlarm(alarm!.id, { time: '08:00', repeatDays: [1, 2, 3, 4, 5], dateKey: null }, NOW)
+    expect(store.data.alarms[0]?.time).toBe('08:00')
+    expect(store.data.alarms[0]?.dateKey).toBeNull()
+    expect(store.data.alarms[0]?.repeatDays).toEqual([1, 2, 3, 4, 5])
+
+    store.snoozeAlarm(alarm!.id, '10m', NOW)
+    expect(store.data.alarms[0]?.snoozedUntil).toBe(
+      new Date(2026, 4, 18, 9, 10).toISOString()
+    )
+
+    store.markAlarmFired(alarm!.id, new Date(2026, 4, 18, 9, 10), NOW)
+    expect(store.data.alarms[0]?.snoozedUntil).toBeNull()
+    expect(store.data.alarms[0]?.lastFiredAt).toBe(
+      new Date(2026, 4, 18, 9, 10).toISOString()
+    )
+    expect(store.data.alarms[0]?.enabled).toBe(true)
+
+    store.toggleAlarm(alarm!.id, false, NOW)
+    expect(store.data.alarms[0]?.enabled).toBe(false)
+
+    const reloaded = new RitualStore(dir)
+    const data = reloaded.load(NOW)
+    expect(data.alarms[0]?.label).toBe('Morning pages')
+
+    store.deleteAlarm(alarm!.id, NOW)
+    expect(store.data.alarms).toHaveLength(0)
+  })
+
+  it('re-arms a finished one-off alarm when its schedule is edited', () => {
+    const dir = tempDir()
+    const store = new RitualStore(dir)
+    store.load(NOW)
+    store.createAlarm({ label: 'One off', time: '09:30', repeatDays: [] }, NOW)
+    const alarm = store.data.alarms[0]
+    expect(alarm?.dateKey).toBe(toDateKey(NOW))
+
+    store.markAlarmFired(alarm!.id, new Date(2026, 4, 18, 9, 30), NOW)
+    expect(store.data.alarms[0]?.enabled).toBe(false)
+
+    store.updateAlarm(
+      alarm!.id,
+      { label: 'One off, again', time: '10:30', repeatDays: [], dateKey: toDateKey(NOW) },
+      NOW
+    )
+    expect(store.data.alarms[0]?.enabled).toBe(true)
+    expect(store.data.alarms[0]?.time).toBe('10:30')
+  })
+
+  it('round-trips alarms through export and import', () => {
+    const dir = tempDir()
+    const store = new RitualStore(dir)
+    store.load(NOW)
+    store.createAlarm(
+      { label: 'Train', time: '06:40', repeatDays: [1, 2, 3, 4, 5] },
+      NOW
+    )
+    const exported = store.exportToText(NOW)
+
+    const other = new RitualStore(tempDir())
+    other.load(NOW)
+    other.importFromText(exported, NOW)
+    expect(other.data.alarms[0]?.label).toBe('Train')
+    expect(other.data.alarms[0]?.repeatDays).toEqual([1, 2, 3, 4, 5])
+    expect(other.data.alarms[0]?.dateKey).toBeNull()
+  })
+
   it('round-trips journal pages, library pictures and stash items through export and import', () => {
     const dir = tempDir()
     const store = new RitualStore(dir)
@@ -400,6 +499,42 @@ describe('import validation', () => {
         settings: {}
       })
     ).toThrow(/dateKey/i)
+  })
+
+  it('rejects invalid alarms and duplicate alarm ids', () => {
+    const base = {
+      label: 'Wake',
+      time: '07:00',
+      dateKey: null,
+      repeatDays: [1],
+      enabled: true,
+      snoozedUntil: null,
+      lastFiredAt: null,
+      createdAt: NOW.toISOString(),
+      updatedAt: NOW.toISOString()
+    }
+    expect(() =>
+      validateAndMigrateAppData({
+        schemaVersion: 4,
+        rituals: [],
+        completions: [],
+        alarms: [{ ...base, id: 'bad-time', time: '25:99' }],
+        settings: {}
+      })
+    ).toThrow(/time/i)
+
+    expect(() =>
+      validateAndMigrateAppData({
+        schemaVersion: 4,
+        rituals: [],
+        completions: [],
+        alarms: [
+          { ...base, id: 'same' },
+          { ...base, id: 'same' }
+        ],
+        settings: {}
+      })
+    ).toThrow(/same id/i)
   })
 
   it('rejects two journal pages for the same day', () => {

@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
+  AlarmFiredEvent,
   OpenRitualEvent,
   ReminderFiredEvent,
   RitualBridge,
@@ -40,6 +41,11 @@ const bridge: RitualBridge = {
   deleteStashItem: (id) => ipcRenderer.invoke(IPC.deleteStashItem, id),
   markStashSeen: (id) => ipcRenderer.invoke(IPC.markStashSeen, id),
   setStashBorrower: (id, borrower) => ipcRenderer.invoke(IPC.setStashBorrower, id, borrower),
+  createAlarm: (input) => ipcRenderer.invoke(IPC.createAlarm, input),
+  updateAlarm: (id, patch) => ipcRenderer.invoke(IPC.updateAlarm, id, patch),
+  deleteAlarm: (id) => ipcRenderer.invoke(IPC.deleteAlarm, id),
+  toggleAlarm: (id, enabled) => ipcRenderer.invoke(IPC.toggleAlarm, id, enabled),
+  snoozeAlarm: (id, option) => ipcRenderer.invoke(IPC.snoozeAlarm, id, option),
   pickImage: () => ipcRenderer.invoke(IPC.pickImage),
   openExternal: (url) => ipcRenderer.invoke(IPC.openExternal, url),
   updateSettings: (patch) => ipcRenderer.invoke(IPC.updateSettings, patch),
@@ -56,6 +62,7 @@ const bridge: RitualBridge = {
   onOpenRitual: (callback) => subscribe<OpenRitualEvent>(IPC.openRitual, callback),
   onQuickAdd: (callback) => subscribe<void>(IPC.quickAdd, callback),
   onReminderFired: (callback) => subscribe<ReminderFiredEvent>(IPC.reminderFired, callback),
+  onAlarmFired: (callback) => subscribe<AlarmFiredEvent>(IPC.alarmFired, callback),
   onWindowState: (callback) => subscribe<WindowStateEvent>(IPC.windowState, callback),
   onSmokeConfigure: (callback) => subscribe<SmokeConfigureEvent>(IPC.smokeConfigure, callback)
 }

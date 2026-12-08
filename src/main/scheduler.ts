@@ -1,4 +1,5 @@
 import type { AppData, ReminderCandidate } from '@shared/types'
+import { collectAlarmCandidates } from '@shared/alarms'
 import {
   REMINDER_GRACE_MS,
   collectReminderCandidates,
@@ -43,7 +44,11 @@ export class ReminderScheduler {
       this.timer = null
     }
     const now = new Date()
-    const candidates = collectReminderCandidates(this.getData(), now)
+    const data = this.getData()
+    const candidates = [
+      ...collectReminderCandidates(data, now),
+      ...collectAlarmCandidates(data, now)
+    ].sort((a, b) => a.at.getTime() - b.at.getTime())
     const due = dueReminders(candidates, now, REMINDER_GRACE_MS, 750).filter(
       (candidate) => !this.sent.has(candidate.key)
     )

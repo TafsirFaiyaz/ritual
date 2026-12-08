@@ -12,7 +12,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AppSnapshot, ReminderCandidate, Settings } from '@shared/types'
 import { buildDemoData } from '@shared/demo'
-import { IPC, type OpenRitualEvent, type ReminderFiredEvent } from '@shared/ipc'
+import { formatTime12 } from '@shared/date'
+import {
+  IPC,
+  type AlarmFiredEvent,
+  type OpenRitualEvent,
+  type ReminderFiredEvent
+} from '@shared/ipc'
 import { RitualStore } from './store'
 import { RitualWindow, resolveRendererFile } from './window'
 import { RitualTray } from './tray'
@@ -110,6 +116,11 @@ function publish(): AppSnapshot {
 }
 
 function deliverReminder(candidate: ReminderCandidate): void {
+  if (candidate.kind === 'alarm') {
+    deliverAlarm(candidate)
+    return
+  }
+
   const settings = store.data.settings
   const payload: ReminderFiredEvent = {
     ritualId: candidate.ritualId,
@@ -140,6 +151,42 @@ function deliverReminder(candidate: ReminderCandidate): void {
     }
     ritualWindow?.send(IPC.openRitual, event)
   })
+  notification.on('close', () => liveNotifications.delete(notification))
+  liveNotifications.add(notification)
+  notification.show()
+}
+
+function deliverAlarm(candidate: ReminderCandidate): void {
+  if (!candidate.alarmId) return
+  const alarm = store.data.alarms.find((entry) => entry.id === candidate.alarmId)
+  if (!alarm) return
+
+  store.markAlarmFired(alarm.id, candidate.at)
+  const settings = store.data.settings
+  const payload: AlarmFiredEvent = {
+    alarmId: alarm.id,
+    label: alarm.label.trim() || 'Alarm',
+    time: alarm.time,
+    at: candidate.at.toISOString()
+  }
+
+  ritualWindow?.show()
+  ritualWindow?.send(IPC.alarmFired, payload)
+  tray?.update()
+  ritualWindow?.send(IPC.snapshot, getSnapshot())
+
+  if (!settings.notificationsEnabled || !Notification.isSupported()) return
+  const options: NotificationConstructorOptions = {
+    title: payload.label,
+    body: `Alarm · ${formatTime12(alarm.time)}`,
+    silent: !settings.sound,
+    timeoutType: 'never'
+  }
+  if (app.isPackaged) {
+    options.icon = join(process.resourcesPath, 'icon.png')
+  }
+  const notification = new Notification(options)
+  notification.on('click', () => ritualWindow?.show())
   notification.on('close', () => liveNotifications.delete(notification))
   liveNotifications.add(notification)
   notification.show()

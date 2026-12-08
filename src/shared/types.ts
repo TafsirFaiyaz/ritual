@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 3 as const
+export const SCHEMA_VERSION = 4 as const
 
 export const TIME_OF_DAY = ['morning', 'afternoon', 'evening', 'anytime'] as const
 export type TimeOfDay = (typeof TIME_OF_DAY)[number]
@@ -108,6 +108,24 @@ export interface StashItem {
   updatedAt: string
 }
 
+export interface Alarm {
+  id: string
+  label: string
+  /** HH:mm in local time. */
+  time: string
+  /** The local date for a one-off alarm. Null when repeatDays is set. */
+  dateKey: string | null
+  /** 0 = Sunday … 6 = Saturday. Empty means a one-off alarm. */
+  repeatDays: number[]
+  enabled: boolean
+  /** A temporary re-ring created by snoozing the alarm. */
+  snoozedUntil: string | null
+  /** The occurrence that last rang, so an alarm never rings twice. */
+  lastFiredAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
 export interface Settings {
   theme: ThemePreference
   accent: AccentChoice
@@ -133,6 +151,7 @@ export interface AppData {
   library: LibraryItem[]
   journal: JournalEntry[]
   stash: StashItem[]
+  alarms: Alarm[]
   settings: Settings
 }
 
@@ -227,6 +246,24 @@ export interface StashItemPatch {
 }
 
 export type SnoozeOption = '10m' | '1h' | 'tomorrow'
+export type AlarmSnoozeOption = '5m' | '10m' | '20m'
+
+export interface AlarmInput {
+  label?: string
+  time: string
+  repeatDays?: number[]
+  /** Ignored when repeatDays is set. */
+  dateKey?: string | null
+  enabled?: boolean
+}
+
+export interface AlarmPatch {
+  label?: string
+  time?: string
+  repeatDays?: number[]
+  dateKey?: string | null
+  enabled?: boolean
+}
 
 export interface OnboardingInput {
   packs: PackId[]
@@ -282,9 +319,11 @@ export interface HistoryStats {
 
 export interface ReminderCandidate {
   key: string
-  kind: 'ritual' | 'digest' | 'snooze'
+  kind: 'ritual' | 'digest' | 'snooze' | 'alarm'
   at: Date
   ritualId: string | null
+  /** Set for alarms only. */
+  alarmId?: string | null
   dateKey: string
   title: string
   body: string

@@ -1,6 +1,8 @@
 import { Menu, Tray, nativeImage } from 'electron'
 import type { AppData } from '@shared/types'
 import { buildDayView } from '@shared/today'
+import { nextAlarm } from '@shared/alarms'
+import { formatTime12 } from '@shared/date'
 
 interface TrayOptions {
   iconPath: string
@@ -29,8 +31,11 @@ export class RitualTray {
     const data = this.options.getData()
     const view = buildDayView(data.rituals, data.completions)
     const paused = data.settings.remindersPaused
+    const alarm = nextAlarm(data.alarms, new Date())
     const progress = view.total === 0 ? 'a fresh page' : `${view.completed} of ${view.total} kept today`
-    this.tray.setToolTip(`Ritual · ${progress}${paused ? ' · reminders paused' : ''}`)
+    this.tray.setToolTip(
+      `Ritual · ${progress}${alarm ? ` · next alarm ${formatTime12(alarm.alarm.time)}` : ''}${paused ? ' · reminders paused' : ''}`
+    )
     const menu = Menu.buildFromTemplate([
       {
         label: 'Open Ritual',
@@ -43,6 +48,10 @@ export class RitualTray {
       { type: 'separator' },
       {
         label: view.total === 0 ? 'Today · a fresh page' : `Today · ${view.completed} of ${view.total} kept`,
+        enabled: false
+      },
+      {
+        label: alarm ? `Next alarm · ${formatTime12(alarm.alarm.time)}` : 'Alarms · nothing set',
         enabled: false
       },
       {

@@ -12,6 +12,10 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import type {
+  Alarm,
+  AlarmInput,
+  AlarmPatch,
+  AlarmSnoozeOption,
   AppData,
   AppSnapshot,
   CompletionRecord,
@@ -40,9 +44,10 @@ import {
 } from '@shared/types'
 import { normalizeHttpUrl } from '@shared/library'
 import { createDefaultData, newId } from '@shared/defaults'
-import { isValidDateKey, isValidTimeOfDay, todayKey } from '@shared/date'
+import { isValidDateKey, isValidTimeOfDay, todayKey, fromDateKey, timeOnDate, toDateKey } from '@shared/date'
 import { seedPackRituals } from '@shared/packs'
 import { snoozeUntil } from '@shared/reminders'
+import { alarmSnoozeMinutes, quickTimerAt } from '@shared/alarms'
 import {
   ValidationError,
   normalizeSettings,
@@ -60,6 +65,33 @@ interface SnapshotMeta {
 
 const STORAGE_FILE = 'data.json'
 const BACKUP_FILE = 'data.json.bak'
+
+function normalizeAlarmDays(days: number[] | undefined): number[] {
+  if (!days) return []
+  return [...new Set(days)].filter((day) => Number.isInteger(day) && day >= 0 && day <= 6).sort((a, b) => a - b)
+}
+
+function nextAlarmDateKey(time: string, now: Date): string {
+  const today = timeOnDate(now, time)
+  if (today.getTime() > now.getTime()) return toDateKey(today)
+  const tomorrow = new Date(now)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  return toDateKey(tomorrow)
+}
+
+function alarmDateKeyFor(input: {
+  time: string
+  repeatDays: number[]
+  dateKey?: string | null
+  now: Date
+}): string | null {
+  if (input.repeatDays.length > 0) return null
+  if (input.dateKey && isValidDateKey(input.dateKey)) {
+    const at = timeOnDate(fromDateKey(input.dateKey), input.time)
+    if (at.getTime() > input.now.getTime()) return input.dateKey
+  }
+  return nextAlarmDateKey(input.time, input.now)
+}
 
 export class RitualStore {
   private dataValue: AppData | null = null
@@ -631,6 +663,127 @@ export class RitualStore {
       const index = data.stash.findIndex((item) => item.id === id)
       if (index < 0) throw new ValidationError('That stash item could not be found.')
       data.stash.splice(index, 1)
+    }, now)
+  }
+
+  createAlarm(input: AlarmInput, now: Date = new Date()): AppData {
+    if (!isValidTimeOfDay(input.time)) {
+      throw new ValidationError('Choose a valid alarm time.')
+    }
+    const label = String(input.label ?? '').trim()
+    if (label.length > 120) {
+      throw new ValidationError('Alarm labels can be up to 120 characters.')
+    }
+    const repeatDays = normalizeAlarmDays(input.repeatDays)
+    const dateKey = alarmDateKeyFor({
+      time: input.time,
+      repeatDays,
+      dateKey: input.dateKey ?? null,
+      now
+    })
+    const iso = now.toISOString()
+    return this.mutate((data) => {
+      const alarm: Alarm = {
+        id: newId(),
+        label,
+        time: input.time,
+        dateKey,
+        repeatDays,
+        enabled: input.enabled ?? true,
+        snoozedUntil: null,
+        lastFiredAt: null,
+        createdAt: iso,
+        updatedAt: iso
+      }
+      data.alarms.push(alarm)
+    }, now)
+  }
+
+  updateAlarm(id: string, patch: AlarmPatch, now: Date = new Date()): AppData {
+    return this.mutate((data) => {
+      const alarm = data.alarms.find((entry) => entry.id === id)
+      if (!alarm) throw new ValidationError('That alarm could not be found.')
+      let time = alarm.time
+      let repeatDays = alarm.repeatDays
+      let dateKey = alarm.dateKey
+
+      if (patch.label !== undefined) {
+        const label = String(patch.label).trim()
+        if (label.length > 120) {
+          throw new ValidationError('Alarm labels can be up to 120 characters.')
+        }
+        alarm.label = label
+      }
+      if (patch.time !== undefined) {
+        if (!isValidTimeOfDay(patch.time)) {
+          throw new ValidationError('Choose a valid alarm time.')
+        }
+        time = patch.time
+      }
+      if (patch.repeatDays !== undefined) {
+        repeatDays = normalizeAlarmDays(patch.repeatDays)
+      }
+      if (patch.dateKey !== undefined && patch.dateKey !== null) {
+        if (!isValidDateKey(patch.dateKey)) {
+          throw new ValidationError('That alarm date is not valid.')
+        }
+        dateKey = patch.dateKey
+      }
+      const rescheduled =
+        patch.time !== undefined || patch.repeatDays !== undefined || patch.dateKey !== undefined
+      if (patch.enabled !== undefined) alarm.enabled = patch.enabled
+      else if (rescheduled && repeatDays.length === 0) alarm.enabled = true
+
+      alarm.time = time
+      alarm.repeatDays = repeatDays
+      alarm.dateKey = alarmDateKeyFor({ time, repeatDays, dateKey, now })
+      if (alarm.dateKey) {
+        alarm.snoozedUntil = null
+      }
+      alarm.updatedAt = now.toISOString()
+    }, now)
+  }
+
+  toggleAlarm(id: string, enabled: boolean, now: Date = new Date()): AppData {
+    return this.mutate((data) => {
+      const alarm = data.alarms.find((entry) => entry.id === id)
+      if (!alarm) throw new ValidationError('That alarm could not be found.')
+      alarm.enabled = enabled
+      if (enabled && alarm.repeatDays.length === 0 && !alarm.snoozedUntil) {
+        alarm.dateKey = nextAlarmDateKey(alarm.time, now)
+        alarm.lastFiredAt = null
+      }
+      alarm.updatedAt = now.toISOString()
+    }, now)
+  }
+
+  snoozeAlarm(id: string, option: AlarmSnoozeOption, now: Date = new Date()): AppData {
+    const minutes = alarmSnoozeMinutes(option)
+    return this.mutate((data) => {
+      const alarm = data.alarms.find((entry) => entry.id === id)
+      if (!alarm) throw new ValidationError('That alarm could not be found.')
+      alarm.snoozedUntil = quickTimerAt(now, minutes).toISOString()
+      alarm.enabled = true
+      alarm.updatedAt = now.toISOString()
+    }, now)
+  }
+
+  markAlarmFired(id: string, at: Date, now: Date = new Date()): AppData {
+    return this.mutate((data) => {
+      const alarm = data.alarms.find((entry) => entry.id === id)
+      if (!alarm) throw new ValidationError('That alarm could not be found.')
+      alarm.lastFiredAt = at.toISOString()
+      alarm.snoozedUntil = null
+      if (alarm.repeatDays.length === 0) alarm.enabled = false
+      alarm.updatedAt = now.toISOString()
+    }, now)
+  }
+
+  deleteAlarm(id: string, now: Date = new Date()): AppData {
+    return this.mutate((data) => {
+      const index = data.alarms.findIndex((alarm) => alarm.id === id)
+      if (index < 0) throw new ValidationError('That alarm could not be found.')
+      data.alarms.splice(index, 1)
     }, now)
   }
 
